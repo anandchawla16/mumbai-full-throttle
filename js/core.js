@@ -318,7 +318,7 @@ function inst(geo, mat, n, shadow = true) {
 // moving crowds and traffic: full model near the camera, light model far away, nothing behind it
 const _fp = new V3(), _fd = new V3();
 class Fleet {
-  constructor(hi, lo, mat, n, near) { this.near = near; this.a = inst(hi, mat, n); this.b = inst(lo, mat, n, false); scene.add(this.a, this.b); this.na = this.nb = 0; }
+  constructor(hi, lo, mat, n, near, tint) { this.near = near; this.a = inst(hi, mat, n); this.b = inst(lo, mat, n, false); scene.add(this.a, this.b); if (tint) for (const m of [this.a, this.b]) m.setColorAt(0, _c.set('#fff')); this.na = this.nb = 0; }
   begin() { this.na = this.nb = 0; camera.getWorldDirection(_fd); }
   add(col, x, y, z, ry, s, rx) { _fp.set(x, y, z).sub(camera.position); const d = _fp.length(); if (d > 24 && _fp.dot(_fd) < d * .3 || d > 520) return; const m = d < this.near ? this.a : this.b, i = d < this.near ? this.na++ : this.nb++; setI(m, i, x, y, z, ry, s, rx); if (col) m.setColorAt(i, col); }
   end() { for (const [m, n] of [[this.a, this.na], [this.b, this.nb]]) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
