@@ -37,12 +37,29 @@ function updateTraffic(dt, P) {
   }
   for (const t in VSPEC) VSPEC[t].m.end();
 }
-const blockers = []; // surprise actors that traffic should wait for
+const blockers = [], SITM = {}; // surprise actors that traffic should wait for
 
 // Metro
 const metro = (() => { const win = 'totalEmissiveRadiance+=vec3(1.,.86,.62)*night*.2*gGl*step(abs(vN0.z),.5);', mk = t => { const m = inst(wheelGeo(PROPS[t]), glowMat(PROPS[t], win, .12, t === 'metro' ? 1 : 0), 4); scene.add(m); return m; }; return { m: mk('metro'), c: mk('coach'), T: [{ s: 40, d: 1 }, { s: 330, d: -1 }] }; })(); // a driving car at each end, two coaches between
 { chunked(BEACH.stall, wheelGeo(PROPS.bhel), wheelMat(PROPS.bhel, 0, PTEX.props, .5), (m, i, p) => setI(m, i, p[0], p[1], p[2], p[3], 1.1), 260, 170); parkBlobs(BEACH.stall, 2.1, 3.5);
-  chunked(BEACH.umb, wheelGeo(PROPS.parasol), wheelMat(PROPS.parasol, 0, PTEX.props, .1), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3], 1.1); m.setColorAt(i, _c.set(p[4])); }, 260, 200); }
+  chunked(BEACH.umb.filter(u => BEACH.koli.every(k => Math.hypot(k[0] - u[0], k[2] - u[2]) > 6.5)), wheelGeo(PROPS.parasol), wheelMat(PROPS.parasol, 0, PTEX.props, .1), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3], 1.1); m.setColorAt(i, _c.set(p[4])); }, 260, 200); }
+{ // beach and sea front: fishing boats, parapets with people on them, the giant wheel
+  chunked(BEACH.koli, wheelGeo(PROPS.koli), wheelMat(PROPS.koli, 0, PTEX.props, .06), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3], 1, .03, p[5]); m.setColorAt(i, _c.set(p[4])); }, 420, 200); parkBlobs(BEACH.koli.map(p => [p[0], .02, p[2], p[3]]), 2.9, 8);
+  chunked(BEACH.wall, wheelGeo(PROPS.wall), wheelMat(PROPS.wall, 0, PTEX.props, .1), (m, i, p) => setI(m, i, p[0], p[1], p[2], p[3]), 260, 170); parkBlobs(BEACH.wall, 1.15, 3.2);
+  const SG = {}; for (const h in BEACH.sit) { SG[h] = bodyGeo(PEOPLE[h + '_sit']); chunked(BEACH.sit[h], SG[h], SITM[h] = bodyMat(PTEX.people, null, null), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3], .97); m.setColorAt(i, _c.set(p[4])); }, 130, 120); }
+  const [x, y, z, ry] = BEACH.wheel, HUB = 13.2, n = 12, ci = Math.cos(ry), si = Math.sin(ry), one = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.position.set(x, y, z); o.rotation.y = ry; scene.add(o); return o; };
+  one(wheelGeo(PROPS.stand), wheelMat(PROPS.stand, 0, PTEX.props, .25));
+  const bulbs = 'float wr=length(vO.xy),wa=atan(vO.y,vO.x);vec2 wb=vec2(abs(fract(wa*15.2789)-.5)*.65,min(abs(wr-10.),abs(wr-8.75)));float wk=1.-smoothstep(.05,.16,length(wb));vec3 wc=mix(vec3(1.,.3,.12),vec3(1.,.8,.3),step(.5,fract(wa*7.6394)));totalEmissiveRadiance+=(wc*wk*7.+wc*.22*step(8.,wr)+vec3(.5,.42,.3)*.3*(1.-step(8.,wr)))*night;';
+  const ring = one(wheelGeo(PROPS.wheel), glowMat(PROPS.wheel, bulbs, .1)); ring.position.y = HUB; ring.rotation.order = 'YXZ';
+  const cab = inst(wheelGeo(PROPS.gond), wheelMat(PROPS.gond, 0, PTEX.props, .25), n), rid = ['lad', 'girl', 'man', 'sari'].map(h => { const m = inst(SG[h], SITM[h], 4, false); scene.add(m); return m; }); scene.add(cab);
+  for (let i = 0; i < n; i++) cab.setColorAt(i, _c.set(['#a3262a', '#1f5f94', '#b57f1c', '#2c7050', '#8c3468', '#c0561c'][i % 6])); rid.forEach((m, q) => { for (let i = 0; i < 4; i++) m.setColorAt(i, _c.set(['#3d6a90', '#a8472e', '#c2a05a', '#5c7a58'][(i + q) % 4])); });
+  let a0 = 0; SPIN.push((dt, t) => {
+    const near = Math.hypot(camera.position.x - x, camera.position.z - z) < (LOW ? 420 : 700); ring.visible = cab.visible = near; rid.forEach(m => m.visible = near && Math.hypot(camera.position.x - x, camera.position.z - z) < 120); a0 += dt * .16; if (!near) return; ring.rotation.z = a0;
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, X = Math.cos(a) * 10, sw = Math.sin(t * 1.1 + i * 2) * .035, Y = HUB + Math.sin(a) * 10 - 2.16; setI(cab, i, x + (X + sw * 2) * ci, Y, z - (X + sw * 2) * si, ry + PI / 2, .98, 0, 0);
+      const m = rid[i % 4], j = Math.floor(i / 4), o = X + sw * 2 - .32; setI(m, j, x + o * ci, Y + .72, z - o * si, ry + PI / 2, .84); }
+    cab.instanceMatrix.needsUpdate = true; rid.forEach(m => m.instanceMatrix.needsUpdate = true);
+  });
+}
 function updateMetro(dt) { const S = metroDeck, L = (S.length - 1) * 6; metro.T.forEach((t, q) => { t.w = Math.max(0, (t.w || 0) - dt); if (!t.w) t.s += t.d * 21 * dt; if (t.s > L - 40 || t.s < 40) { t.s = clamp(t.s, 40, L - 40); t.d *= -1; t.w = 6; } for (let i = 0; i < 4; i++) { const u = clamp((t.s + (i - 1.5) * 17.9) / 6, 0, S.length - 1.01), j = Math.floor(u), f = u - j, a = S[j], b = S[j + 1], o = q ? 1.8 : -1.8; const end = i % 3 === 0; setI(end ? metro.m : metro.c, q * 2 + (end ? i / 3 : i - 1), lerp(a.x, b.x, f) + a.tz * o, 10.04, lerp(a.z, b.z, f) - a.tx * o, Math.atan2(a.tx, a.tz) + (i ? 0 : PI)); if (i === 1) { t.x = a.x; t.z = a.z; } } }); metro.m.instanceMatrix.needsUpdate = metro.c.instanceMatrix.needsUpdate = true; }
 
 // People: bodies and clothes come from js/people.js, one shared colour photo sheet for all

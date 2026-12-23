@@ -32,18 +32,22 @@ const inland = (x, z, r) => { for (let i = 0; i < 8; i++) if (!landAt(x + Math.c
 const hillH = (x, z) => { let h = 0; for (const q of HILLS) { const d = Math.hypot(x - q.x, z - q.z) / q.r; if (d < 1) { const f = 1 - d * d * (3 - 2 * d); h = Math.max(h, q.h * f * (1 + .12 * Math.sin(x * .09) * Math.cos(z * .08))); } } return h; };
 
 const mapTex = new THREE.CanvasTexture(mapC); mapTex.encoding = THREE.sRGBEncoding; mapTex.flipY = false; mapTex.anisotropy = 8;
+const sandTex = artTex('sand');
 const groundMat = new THREE.MeshStandardMaterial({ roughness: .95 });
 groundMat.onBeforeCompile = s => {
-  s.uniforms.gm = { value: mapTex }; s.uniforms.pv = { value: PAINT.pave }; s.uniforms.pvR = { value: PAINT.road }; s.uniforms.wet = U.wet;
+  s.uniforms.gm = { value: mapTex }; s.uniforms.pv = { value: PAINT.pave }; s.uniforms.pvR = { value: PAINT.road }; s.uniforms.wet = U.wet; s.uniforms.snd = { value: sandTex }; s.uniforms.sh = { value: shoreT };
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform sampler2D gm,pv,pvR;uniform float wet;float gH;${NOISE}${BUMP}`)
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform sampler2D gm,pv,pvR,snd,sh;uniform float wet;float gH,wetS;${NOISE}${BUMP}`)
     .replace('#include <color_fragment>', `vec2 gu=(vW.xz-vec2(${MAP.x0}.,${MAP.z0}.))/vec2(${MAP.w * 2}.,${MAP.h * 2}.);
     vec4 gt=texture2D(gm,gu);float gd=length(vViewPosition),gf=1.-smoothstep(20.,80.,gd);float grn=clamp(smoothstep(.0,.05,gt.g-gt.r)+smoothstep(.12,.25,gt.r-gt.b),0.,1.);
     vec3 br=texture2D(pvR,vW.xz*.035).rgb,bs=texture2D(pvR,vW.zx*.21).rgb;float lm=dot(br+bs*.6,vec3(3.4));gH=0.;
     vec3 conc=texture2D(pv,vW.xz/5.6).rgb*(.60+.30*lm);vec3 nat=gt.rgb*(.25+.42*lm);diffuseColor.rgb=mix(conc,nat,grn);
+    float sk=smoothstep(.2,.36,gt.r-gt.b);wetS=0.;if(sk>.001){vec2 sw=vW.xz+vec2(vn(vW.xz*.11),vn(vW.zx*.11))*1.6;vec3 s1=texture2D(snd,vW.xz/4.6).rgb,s2=texture2D(snd,vec2(vW.z,-vW.x)/19.+.37).rgb;
+      float l1=dot(s1,vec3(.333)),big=vn(sw*.07)*.6+vn(sw*.23)*.4;vec3 sd=mix(s1,vec3(.275,.19,.115)*(.55+.45*l1/.2),smoothstep(25.,110.,gd)*.75)*(.62+.38*dot(s2,vec3(.333))/.2)*(.8+.36*big);
+      wetS=smoothstep(.62,.9,texture2D(sh,gu).r+(vn(vW.xz*.16)-.5)*.14);sd*=mix(vec3(1.),vec3(.42,.42,.45),wetS);diffuseColor.rgb=mix(diffuseColor.rgb,sd,sk);gH=dot(texture2D(snd,vW.xz/4.6,2.2).rgb,vec3(.333))*.2*gf*sk*(1.-wetS*.7);wetS*=sk;}
     if(vW.y<-.05)diffuseColor.rgb=vec3(.09,.08,.07)*(1.+vn(vW.xz*2.+vW.y));diffuseColor.rgb*=1.-wet*.45;`)
     .replace('#include <normal_fragment_maps>', 'normal=bumpN(normal,-vViewPosition,gH);')
-    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.35,wet);');
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(roughness,.35,wet),.32,wetS);');
 };
 function landMesh(pts) {
   const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1]))), g = new THREE.ExtrudeGeometry(s, { depth: 4, bevelEnabled: false });
@@ -380,7 +384,7 @@ for (let i = 0; i < 40; i++) { const x = -640 + R() * 130, z = 640 + R() * 140; 
 }
 { // sea wall and tetrapods along the coast
   const w = new Kit(); coastPts.forEach((p, i) => { if (!i) return; const a = coastPts[i - 1], L = Math.hypot(p.x - a.x, p.z - a.z), cx = (p.x + a.x) / 2, cz = (p.z + a.z) / 2; const beach = Math.hypot(cx + 335, cz - 712) < 75 || (cx < -770 && cz < -1070 && cz > -1430); const br = cx < -640 && cz > -240 && cz < -170 || cx < -540 && cx > -660 && cz < -680 && cz > -712 || Math.abs(cz - 300) < 9 && cx < -500 && cx > -560; if (!beach && !br) w.box(cx, 0, cz, .7, .75, L + .2, '#b9ae9c', { ry: Math.atan2(p.x - a.x, p.z - a.z) }); });
-  scene.add(w.mesh(MAT.lit));
+  scene.add(w.mesh(MAT.stone));
   const t = new Kit(); for (const d of [[0, 1, 0], [.94, -.33, 0], [-.47, -.33, .82], [-.47, -.33, -.82]]) t.beam([0, 0, 0], d.map(v => v * 1.5), .42, '#7f7a72', { seg: 7 });
   const T = []; coastPts.forEach(p => { if (p.x < -200 && p.z > 760 && p.z < 1180 || p.x < -540 && p.z > 0 && p.z < 270 || p.x < -640 && p.z < 0 && p.z > -220) for (let i = 0; i < 4; i++) T.push([p.x - 2.5 - R() * 5, -1.5 + R() * .8, p.z + (R() - .5) * 9]); });
   chunked(T, t.geometry(), MAT.fast, (m, i, p) => setI(m, i, ...p, R() * 6, 1, R() * 3), 260);
