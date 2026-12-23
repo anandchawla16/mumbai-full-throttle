@@ -6,7 +6,7 @@ const cam = { mode: 0, yaw: START.yaw, pitch: 0, shake: 0, oy: 0, op: 0, idle: 9
 const game = { on: false, paused: false, map: false, t: 0 };
 const ramps = [];
 function addRamp(x, z, yaw, len, w, h, parent = scene) {
-  const m = mkMesh(k => k.at(x, .1, z, yaw, q => { const a = Math.atan2(h, len), L = Math.hypot(h, len), n = 8; for (let i = 0; i < n; i++) q.put(GEO.box, i % 2 ? '#ffc400' : '#1a1a1d', 0, h * (i + .5) / n - .12, len * (i + .5) / n, { s: [w, .16, L / n], rx: -a, glow: i % 2 ? 1.15 : 0 }); for (const s of [-1, 1]) for (let i = 1; i < 5; i++) { q.beam([s * w * .45, 0, len * i / 4.05], [s * w * .45, h * i / 4.05 - .15, len * i / 4.05], .1, '#8a8f94'); q.beam([s * w * .45, 0, len * i / 4.05], [s * w * .45, h * (i - 1) / 4.05 - .1, len * (i - 1) / 4.05], .06, '#8a8f94'); } })); parent.add(m);
+  const m = propMesh('ramp', .1); m.position.set(x, .1, z); m.rotation.y = yaw; m.scale.set(w / 5.5, h / 4, len / 13.5); m.receiveShadow = true; parent.add(m);
   const r = { x, z, s: Math.sin(yaw), c: Math.cos(yaw), len, w, h }; ramps.push(r); return r;
 }
 for (const r of [[-300, 716, -1.2, 12, 5, 3.6], [-778, -1165, PI, 13, 5, 4], [-772, -1330, 0, 13, 5, 4], [262, -1400, .8 + PI, 12, 5, 3.4], [395, -1600, -PI / 2, 14, 6, 4.4], [232, -1605, PI / 2, 14, 6, 4.4], [900, 1080, -2.4, 12, 5, 3.4]]) addRamp(...r);
