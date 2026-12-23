@@ -9,6 +9,12 @@ for (const t in VSPEC) { const s = VSPEC[t], n = isTouch ? Math.ceil(s.n * .6) :
 parkBlobs(CLUTTER.car, 2.6, 4.9);
 { const old = CLUTTER.car.filter((p, i) => p[2] > -300 && i % 5 < 3), nw = CLUTTER.car.filter(p => !old.includes(p)); CLUTTER.car = nw; chunked(old, VG.taxi, wheelMat(WHEELS.taxi_hi, 0), (m, i, p) => setI(m, i, p[0], p[1], p[2], p[3]), 170, 120); }
 { const g = VG.car, s = VG.suv; chunked(CLUTTER.car.filter((p, i) => i % 3), g, wheelMat(WHEELS.car_hi, 0), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3]); m.setColorAt(i, _c.set(p[4])); }, 170, 120); chunked(CLUTTER.car.filter((p, i) => !(i % 3)), s, wheelMat(WHEELS.suv_hi, 0), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3]); m.setColorAt(i, _c.set(p[4])); }, 170, 120); }
+{ // footpath: vendor carts, sacks, cartons, bins and garbage bags from js/props.js. [item, places, shadow size, sight distance]
+  const off = (p, x, z, r) => [p[0] + Math.cos(p[3]) * x + Math.sin(p[3]) * z, p[1], p[2] - Math.sin(p[3]) * x + Math.cos(p[3]) * z, p[3] + r], C = CLUTTER;
+  for (const [t, l, w, d, far] of [['fruit', C.cart.filter((p, i) => i % 2).map(p => off(p, 0, 0, -PI / 2)), 1.5, 2.7, 150], ['veg', C.cart.filter((p, i) => !(i % 2)).map(p => off(p, 0, 0, -PI / 2)), 1.5, 2.7, 150], ['sack', C.sack, 1.25, 2.8, 110], ['carton', C.sack.filter((p, i) => i % 3).map(p => off(p, .82, -.3, .12)), .95, 1.7, 110], ['bin', C.bin, .95, 1.2, 110], ['bags', C.bin.filter((p, i) => i % 3).map(p => off(p, .72, 0, .1)), .9, 1.7, 100]]) {
+    parkBlobs(l, w, d); chunked(l, wheelGeo(PROPS[t]), wheelMat(PROPS[t], 0, PTEX.props), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3]); m.castShadow = far > 140; }, far, 120);
+  }
+}
 for (const t of ['scoot', 'moto']) parkBlobs(CLUTTER[t], 1.0, 2.2), chunked(CLUTTER[t], wheelGeo(WHEELS[t + '_mid']), wheelMat(WHEELS[t + '_hi'], 0), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3]); m.castShadow = false; m.setColorAt(i, _c.set(p[4])); }, 130, 120);
 function placeCar(c, near, rMin, rMax) {
   for (let k = 0; k < 40; k++) { const p = NODES[Math.floor(Math.random() * NODES.length)], d = Math.hypot(p.x - near.x, p.z - near.z); if (d > rMax || d < ((p.x - near.x) * Math.sin(near.yaw || 0) + (p.z - near.z) * Math.cos(near.yaw || 0) > d * .35 ? rMin : 60) || p.i < 3 || p.i > p.r.S.length - 4) continue; if (c.t === 'auto' && p.z > -250 && k < 30) continue; if ((c.t === 'taxi') && p.z < -900 && k < 20) continue; if (c.t === 'bus' && p.r.w < 13) continue;
