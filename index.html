@@ -55,6 +55,7 @@ button:hover{background:#ffd84d}button:focus-visible,input:focus-visible+i{outli
 #ev{top:var(--t);left:50%;transform:translateX(-50%);width:min(250px,calc(100vw - 460px));padding:5px 10px 8px;border-radius:8px;background:#0008}#evt{font-size:16px}#evd{font-size:12px;line-height:1.2;margin-top:1px}#evs{font-size:13px;min-height:0;margin-top:1px}#evb{height:3px}#evd{overflow:hidden;max-height:60px}#ev.on:not(.win):not(.lose) #evd{animation:tuck .4s 5s forwards}@keyframes tuck{to{max-height:0;opacity:0;margin:0}}#out b{font-size:40px}
 #banner{top:calc(var(--t) + 78px);width:auto;white-space:nowrap}#bh{font-size:13px;line-height:1.1}#bn{font-size:24px}#toast{top:auto;bottom:var(--b);width:auto;max-width:36vw;font-size:14px}#ferry{top:auto;bottom:calc(var(--b) + 34px)}
 }
+@media(pointer:coarse) and (max-height:480px){#pause{align-content:safe center;gap:9px;padding-top:10px;padding-bottom:10px}#pause h2{font-size:26px}.tonly{max-width:none;gap:8px}#pause button{min-height:44px;padding:6px 14px}}
 @media(pointer:coarse) and (orientation:portrait){#ev{top:calc(var(--t) + 92px);width:calc(100vw - 28px);max-width:340px}#banner{top:calc(var(--t) + 168px)}#toast{bottom:calc(var(--b) + 160px);max-width:80vw}}
 </style>
 </head>
