@@ -3,8 +3,6 @@
 const SPIN = []; // things that move every frame: fn(dt, t)
 const clockFace = (k, x, y, z, r, ry) => k.at(x, y, z, ry, q => { q.cyl(0, 0, 0, r, .3, '#fff1cf', { rx: PI / 2, seg: 24, glow: .9 }); q.cyl(0, 0, -.05, r * 1.15, .25, '#4a3a28', { rx: PI / 2, seg: 24 }); q.box(0, 0, .3, r * .1, r * .8, .1, '#15110c'); q.box(r * .25, -.05, .3, r * .6, r * .1, .1, '#15110c'); });
 const spire = (k, x, y, z, r, h, c) => { k.cone(x, y, z, r, h, c, { seg: 8 }); k.cyl(x, y + h * .97, z, .08, h * .2, '#caa64a', { seg: 5 }); k.ball(x, y + h * 1.02, z, .25, '#caa64a'); };
-const crowdCols = ['#1f6fd0', '#f4f1e8', '#ff8a1e', '#1f6fd0', '#2a86e0', '#e23b3b', '#f0c419'];
-
 const LANDMARKS = [
   { id: 'gateway', r: 10, name: 'Gateway of India', hi: 'गेटवे ऑफ इंडिया', x: 148, z: 1195, fact: 'Finished in 1924. The last British troops marched out through this arch in 1948.',
     b() { S(165, 1195, PI / 2, k => {
@@ -74,15 +72,8 @@ const LANDMARKS = [
       k.box(-4, 14, 3, 7, 19, 7, c); for (const a of [0, 1, 2, 3]) k.at(-4, 0, 3, a * PI / 2, q => { clockFace(q, 0, 29, 3.7, 1.9, 0); q.wins(-1.5, 1.5, 2, 18, 0, 1, 3.5, 1.2, 4.6, '#3b2c1c', { arch: 1 }); q.gable(0, 33, 3.2, 6.6, 3.6, .8, w); }); k.cone(-4, 33, 3, 5.2, 13, r, { seg: 4, ry: PI / 4 }); for (const x of [-7.6, -.4]) for (const z of [-.6, 6.6]) spire(k, x, 33, z, .7, 4.5, w);
     }); const u = new Kit(); for (let i = 0; i < 9; i++) stall(u, 57, 815 - i * 4.5, -PI / 2, i); u.solids.forEach(addSolid); } },
   { id: 'wankhede', name: 'Wankhede Stadium', hi: 'वानखेडे स्टेडियम', x: -98, z: 865, fact: 'India won the 2011 Cricket World Cup final here, sealed with a six.',
-    b() { S(-152, 865, PI / 2, k => {
-      const gap = .42, a0 = gap, al = TAU - gap * 2;
-      k.lathe(0, 0, 0, [[20, 1.2], [22, 2], [26, 6.5], [26.3, 8.5], [32, 15], [34, 15], [34, 0]], '#d7d9dc', { seg: 60, ps: a0, pl: al });
-      for (let t = 0; t < 8; t++) { const n = 46 + t * 5, r = 22.4 + t * 1.15 + (t > 3 ? 1.6 : 0), y = 2.2 + t * 1.25 + (t > 3 ? 1.2 : 0); for (let i = 0; i < n; i++) { const a = a0 + (i + .5) / n * al; if (R() < .82) k.box(Math.sin(a) * r, y, Math.cos(a) * r, .8, 1.2, .5, pick(crowdCols, R), { ry: a }); } }
-      k.lathe(0, 0, 0, [[34.5, 16.5], [29, 20.5], [23.5, 19.6], [23.5, 19.2], [29, 20], [34.5, 16]], '#f3f5f7', { seg: 60, ps: a0, pl: al }); for (let i = 0; i < 26; i++) { const a = a0 + i / 25 * al; k.beam([Math.sin(a) * 34, 0, Math.cos(a) * 34], [Math.sin(a) * 34.6, 16.4, Math.cos(a) * 34.6], .35, '#c1c6cc'); k.beam([Math.sin(a) * 34, 16.6, Math.cos(a) * 34], [Math.sin(a) * 23.6, 19.7, Math.cos(a) * 23.6], .16, '#c1c6cc'); }
-      for (let i = 0; i < 22; i++) { const a = a0 + (i + .5) / 22 * al; k.solid(Math.sin(a) * 28, Math.cos(a) * 28, 8.6, 13, 20, a); }
-      for (const a of [.75, 2.35, 3.93, 5.5]) { const x = Math.sin(a) * 35.5, z = Math.cos(a) * 35.5; k.cyl(x, 0, z, .5, 34, '#aab0b6', { rt: .6 }); k.at(x, 34, z, a + PI, q => { q.box(0, 0, 0, 7, 4.6, .6, '#8d949a', { rx: .3 }); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) q.box(-2.7 + i * 1.35, .4 + j * 1.4, .5 + j * .4, 1, 1, .3, '#fff8e6', { glow: 2.4 }); }); }
-      k.cyl(0, .02, 0, 20.5, .1, '#4f8d35', { seg: 48 }); for (let i = -4; i <= 4; i += 2) k.box(i * 4.2, .1, 0, 4.2, .04, 2 * Math.sqrt(400 - (Math.abs(i) * 4.2 + 2) ** 2), '#5d9c40'); k.box(0, .12, 0, 2.6, .05, 15, '#cdb487'); for (const z of [-6, 6]) for (const x of [-.25, 0, .25]) k.cyl(x, .15, z, .05, 1, '#f3e6c4', { seg: 5 });
-    }); } },
+    b() { buildStadium(); for (let i = 0; i < 679; i++) R(); } }, // keeps the city's random layout as it was
+
   { id: 'marine', name: 'Marine Drive', hi: 'मरीन ड्राइव्ह', x: -217, z: 962, fact: 'Locals call the curve of lights the Queen\'s Necklace. It runs about 3.6 kilometres.',
     b() { PARAPET.forEach(([x, z, ry], i) => { const g = i % 9, n = g === 1 ? 2 : g === 3 ? 1 : g === 6 ? 2 + (i >> 3) % 2 : 0; seawall(x, .02, z, (i * 5 >> 2) % 5 < 3 ? ry : ry + PI, n, i); }); } },
   { id: 'chowpatty', name: 'Girgaon Chowpatty', hi: 'गिरगाव चौपाटी', x: -312, z: 675, fact: 'The city beach for bhel puri, and where giant Ganesh idols are carried into the sea.',
