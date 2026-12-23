@@ -1,7 +1,8 @@
 // Coastline, ground, roads, districts, street furniture. x = east, z = south, metres (compressed map)
 const MAP = { x0: -1100, z0: -2250, s: 2, w: 1150, h: 2000 };
-const COAST = [[20, 1560], [-90, 1500], [-130, 1380], [-170, 1250], [-250, 1190], [-330, 1130], [-285, 1000], [-250, 900], [-255, 800], [-315, 740], [-400, 700], [-470, 720], [-540, 800], [-620, 870], [-680, 800], [-660, 690], [-610, 560], [-575, 440], [-540, 340], [-530, 270], [-565, 180], [-640, 60], [-685, -60], [-695, -180], [-640, -235], [-540, -210], [-450, -230], [-400, -320], [-370, -450], [-350, -600], [-400, -690], [-520, -700], [-640, -700], [-740, -710], [-780, -780], [-750, -900], [-760, -1010], [-805, -1130], [-815, -1350], [-780, -1500], [-820, -1650], [-840, -1900], [-650, -2050], [0, -2080], [500, -2050], [700, -1850], [720, -1450], [640, -1150], [560, -850], [520, -450], [480, 0], [440, 300], [380, 600], [320, 850], [270, 1000], [215, 1120], [200, 1200], [170, 1320], [110, 1450]];
-const coastPts = new THREE.CatmullRomCurve3(COAST.map(p => new V3(p[0], 0, p[1])), true, 'centripetal').getPoints(460);
+const COAST = [[20, 1560], [-90, 1500], [-125, 1380], [-133, 1343], [-168, 1295], [-196, 1247], [-221, 1200], [-249, 1162], [-278, 1125], [-287, 1094], [-278, 1041], [-262, 990], [-242, 937], [-229, 891], [-228, 842], [-238, 796], [-262, 757], [-315, 740], [-400, 700], [-470, 720], [-540, 800], [-620, 870], [-680, 800], [-660, 690], [-610, 560], [-575, 440], [-540, 340], [-530, 270], [-518, 223], [-532, 174], [-553, 127], [-577, 79], [-604, 35], [-634, -13], [-656, -70], [-688, -130], [-695, -180], [-640, -235], [-540, -210], [-450, -230], [-400, -320], [-370, -450], [-350, -600], [-400, -690], [-520, -700], [-640, -700], [-740, -710], [-780, -780], [-750, -900], [-760, -1010], [-805, -1130], [-815, -1350], [-780, -1500], [-820, -1650], [-840, -1900], [-650, -2050], [0, -2080], [500, -2050], [700, -1850], [720, -1450], [640, -1150], [560, -850], [520, -450], [480, 0], [440, 300], [380, 600], [320, 850], [270, 1000], [215, 1120], [200, 1200], [170, 1320], [110, 1450]];
+const COAST0 = [[20, 1560], [-90, 1500], [-130, 1380], [-170, 1250], [-250, 1190], [-330, 1130], [-285, 1000], [-250, 900], [-255, 800], [-315, 740], [-400, 700], [-470, 720], [-540, 800], [-620, 870], [-680, 800], [-660, 690], [-610, 560], [-575, 440], [-540, 340], [-530, 270], [-565, 180], [-640, 60], [-685, -60], [-695, -180], [-640, -235], [-540, -210], [-450, -230], [-400, -320], [-370, -450], [-350, -600], [-400, -690], [-520, -700], [-640, -700], [-740, -710], [-780, -780], [-750, -900], [-760, -1010], [-805, -1130], [-815, -1350], [-780, -1500], [-820, -1650], [-840, -1900], [-650, -2050], [0, -2080], [500, -2050], [700, -1850], [720, -1450], [640, -1150], [560, -850], [520, -450], [480, 0], [440, 300], [380, 600], [320, 850], [270, 1000], [215, 1120], [200, 1200], [170, 1320], [110, 1450]]; // the old, wider shore: only used so that the city's random layout stays the same
+const coastPts = new THREE.CatmullRomCurve3(COAST.map(p => new V3(p[0], 0, p[1])), true, 'centripetal').getPoints(560);
 const ISLES = [{ x: -705, z: 300, rx: 38, rz: 32 }, { x: 830, z: 1000, rx: 175, rz: 150 }];
 const LM_CLEAR = [[165, 1195, 34], [66, 1212, 52], [95, 895, 46], [-40, 1010, 26], [-152, 865, 44], [66, 1120, 34], [80, 1020, 24], [90, 795, 34], [-335, 690, 50], [-425, 455, 32], [-215, 305, 55], [-430, 110, 36], [-450, -65, 30], [-630, -885, 34], [-780, -1240, 45], [-585, -1730, 78], [-705, 300, 60], [752, 1000, 60]];
 const HILLS = [{ x: 330, z: -1475, r: 98, h: 46 }, { x: 330, z: -1720, r: 95, h: 58 }, { x: 893, z: 1000, r: 98, h: 36 }];
@@ -9,10 +10,11 @@ const HILLS = [{ x: 330, z: -1475, r: 98, h: 46 }, { x: 330, z: -1720, r: 95, h:
 // ---------- ground map, doubles as the minimap ----------
 const mapC = document.createElement('canvas'); mapC.width = MAP.w; mapC.height = MAP.h;
 const mx = x => (x - MAP.x0) / MAP.s, mz = z => (z - MAP.z0) / MAP.s;
-let landData;
+let landData, landOld;
 {
   const g = mapC.getContext('2d', { willReadFrequently: true });
   const path = () => { g.beginPath(); coastPts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](mx(p.x), mz(p.z))); g.closePath(); };
+  { g.fillStyle = '#fff'; g.beginPath(); new THREE.CatmullRomCurve3(COAST0.map(p => new V3(p[0], 0, p[1])), true, 'centripetal').getPoints(460).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](mx(p.x), mz(p.z))); g.closePath(); g.fill(); const d = g.getImageData(0, 0, MAP.w, MAP.h).data; landOld = new Uint8Array(MAP.w * MAP.h); for (let i = 0; i < landOld.length; i++) landOld[i] = d[i * 4 + 3] > 127 ? 1 : 0; g.clearRect(0, 0, MAP.w, MAP.h); }
   g.fillStyle = '#fff'; path(); g.fill();
   for (const i of ISLES) { g.beginPath(); g.ellipse(mx(i.x), mz(i.z), i.rx / 2, i.rz / 2, 0, 0, TAU); g.fill(); }
   g.fillRect(mx(-700), mz(295), 90, 5); g.fillRect(mx(640), mz(995), 20, 5);
@@ -29,6 +31,7 @@ let landData;
 }
 const landAt = (x, z) => { const i = Math.floor(mx(x)), j = Math.floor(mz(z)); return i >= 0 && j >= 0 && i < MAP.w && j < MAP.h && landData[j * MAP.w + i] === 1; };
 const inland = (x, z, r) => { for (let i = 0; i < 8; i++) if (!landAt(x + Math.cos(i * PI / 4) * r, z + Math.sin(i * PI / 4) * r)) return false; return landAt(x, z); };
+const inlandOld = (x, z, r) => { const L = landData; landData = landOld; const o = inland(x, z, r); landData = L; return o; };
 const hillH = (x, z) => { let h = 0; for (const q of HILLS) { const d = Math.hypot(x - q.x, z - q.z) / q.r; if (d < 1) { const f = 1 - d * d * (3 - 2 * d); h = Math.max(h, q.h * f * (1 + .12 * Math.sin(x * .09) * Math.cos(z * .08))); } } return h; };
 
 const mapTex = new THREE.CanvasTexture(mapC); mapTex.encoding = THREE.sRGBEncoding; mapTex.flipY = false; mapTex.anisotropy = 8;
@@ -135,6 +138,9 @@ function nearRoad(x, z, rad = 1, skip = null) {
   }
   return best && { p: best, edge: bd, lat: (x - best.x) * best.tz - (z - best.z) * best.tx, al: (x - best.x) * best.tx + (z - best.z) * best.tz };
 }
+// sea side of Marine Drive and Worli Sea Face: road points with nothing but promenade between the kerb and the water
+const seaSide = i => i > 22 && i < 141 || i > 236 && i < 293;
+const seaFront = (x, z, far = 30) => { const n = nearRoad(x, z, 4); return !!n && n.p.r.id === 0 && n.lat > 0 && n.lat < far && seaSide(n.p.i); };
 // junctions
 const JUNC = [];
 for (const p of NODES) for (const r of ROADS) {
@@ -232,7 +238,7 @@ function zone(x, z) {
   return q < .45 ? { t: 1, h: 12 + R() * 12 } : q < .7 ? { t: 0, h: 14 + R() * 10 } : q < .93 ? { t: 2, h: 35 + R() * 50 } : { t: 3, h: 40 + R() * 40 };
 }
 function tryB(x, z, ry, w, d, zn) {
-  const b = { x, z, ry, w, d, ...zn }; if (!inland(x, z, Math.max(w, d) * .62 + 6)) return false;
+  const b = { x, z, ry, w, d, ...zn }; if (!inlandOld(x, z, Math.max(w, d) * .62 + 6)) return false;
   for (const l of LM_CLEAR) if (Math.hypot(x - l[0], z - l[1]) < l[2] + (l[2] < 10 ? Math.max(w, d) * .62 : Math.min(w, d) * .55)) return false;
   for (const h of HILLS) if (Math.hypot(x - h.x, z - h.z) < h.r + w / 2) return false;
   if (x < -745 && z < -1080 && z > -1420) return false; if (x < -262 && x > -400 && z > 655 && z < 760) return false;
@@ -249,6 +255,8 @@ for (const row of [0, 1, 2]) for (const r of ROADS) if (!r.bridge) for (const si
   }
 }
 for (let i = 0; i < 9000; i++) { const x = -800 + R() * 1450, z = -2000 + R() * 3500, zn = zone(x, z), sl = zn.t === 4; tryB(x, z, sl ? R() * 3 : Math.round(R() * 4) * PI / 2 + .1, sl ? 6 + R() * 5 : 12 + R() * 14, sl ? 6 : 12 + R() * 8, zn); }
+for (let i = BL.length - 1; i >= 0; i--) { const b = BL[i]; if (b.x < -120 && (!inland(b.x, b.z, Math.max(b.w, b.d) * .6) && (b.z > 760 || b.z < 235) && b.z > -160 || seaFront(b.x, b.z, 75))) BL.splice(i, 1); } // open sea front
+landOld = null;
 
 const HUES = [['#d9c39a', '#cfae8e', '#b9bfa8', '#d8cbb2', '#c79f8a', '#a9b5b0'], ['#a98566', '#96756c', '#74867e', '#b39c6c', '#8c979e', '#a37557', '#b3a894'], ['#a8a196', '#b3aa9b', '#96928a', '#a89680', '#b8b2a6'], ['#5f7888', '#6a807e', '#4e6070', '#72766e'], ['#3f668c', '#8a4e35', '#70746f', '#4b7369', '#96703f', '#675672']];
 const FAC = {}; for (const n of ['deco', 'chawl', 'tower', 'glass', 'shops']) FAC[n] = artTex(n);
@@ -344,17 +352,24 @@ for (const r of ROADS) for (let i = 3; i < r.S.length - 2; i += r.id === 0 ? 4 :
   const p = r.S[i], side = r.id === 0 ? -1 : (i / 3 % 2 ? 1 : -1), o = (r.w / 2 + 1.2) * side; if (!r.bridge && nearJunc(p.x, p.z, 5)) continue;
   LAMPS.push([p.x + p.tz * o, p.y, p.z - p.tx * o, Math.atan2(-p.tz * side, p.tx * side)]);
 }
+const NECK = []; ROADS[0].S.forEach((p, i) => { if (!seaSide(i) || i % 4 !== 1) return; const o = ROADS[0].w / 2 + 1.2; if (nearJunc(p.x + p.tz * o, p.z - p.tx * o, 1)) return; NECK.push([p.x + p.tz * o, 0, p.z - p.tx * o, Math.atan2(-p.tz, p.tx)]); }); // the Queen's Necklace
 for (const r of ROADS) if (!r.bridge && r !== METRO) for (let i = 4; i < r.S.length - 3; i += 3) for (const side of [1, -1]) {
-  const p = r.S[i], o = (r.w / 2 + 2.6) * side, x = p.x + p.tz * o, z = p.z - p.tx * o; if (nearJunc(x, z, 7) || !landAt(x, z)) continue; const e = nearRoad(x, z, 1, r); if (e && e.edge < 3) continue; if (LM_CLEAR.some(l => Math.hypot(l[0] - x, l[1] - z) < Math.max(6, l[2] * .5))) continue;
+  if (r.id === 0 && side === 1 && seaSide(i)) continue; const p = r.S[i], o = (r.w / 2 + 2.6) * side, x = p.x + p.tz * o, z = p.z - p.tx * o; if (nearJunc(x, z, 7) || !landAt(x, z)) continue; const e = nearRoad(x, z, 1, r); if (e && e.edge < 3) continue; if (LM_CLEAR.some(l => Math.hypot(l[0] - x, l[1] - z) < Math.max(6, l[2] * .5))) continue;
   const coast = (r.id === 0 && i > 30 || r.id === 2) && side === -1 || (r.id === 2 && side === 1); if (coast ? R() < .6 : R() < .3) (coast ? PALMS : TREES).push([x, 0, z, .8 + R() * .5]);
 }
+ROADS[0].S.forEach((p, i) => { if (!seaSide(i) || i % 5) return; const o = ROADS[0].w / 2 + 5.2, x = p.x + p.tz * o, z = p.z - p.tx * o; if (landAt(x, z) && !nearJunc(x, z, 1) && !LM_CLEAR.some(l => Math.hypot(l[0] - x, l[1] - z) < Math.min(6, l[2]))) PALMS.push([x, 0, z, .85 + (i * 7 % 10) * .035]); });
 for (let i = 0; i < 900; i++) { const a = R() * TAU, q = pick(HILLS, R), r = Math.sqrt(R()) * q.r * 1.15, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; if (Math.hypot(x - 760, z - 1000) < 55) continue; const e = nearRoad(x, z); if (e && e.edge < 5) continue; if (landAt(x, z)) TREES.push([x, hillH(x, z) - .2, z, .8 + R() * .9]); }
 for (let i = 0; i < 90; i++) { const x = -790 + R() * 40, z = -1420 + R() * 340; if (inland(x, z, 5) && !(nearRoad(x, z)?.edge < 3)) PALMS.push([x, 0, z, .9 + R() * .5]); }
 for (let i = 0; i < 40; i++) { const x = -640 + R() * 130, z = 640 + R() * 140; if (inland(x, z, 6) && !(nearRoad(x, z)?.edge < 3) && !hitSolid(x, z, 0, 4)) TREES.push([x, 0, z, 1 + R() * .6]); }
 {
-  for (const [t, far] of [['lamp', 380], ['lampb', 300]]) chunked(LAMPS.map(l => t === 'lamp' ? l : [l[0] + Math.sin(l[3]) * 2.5, l[1] + 8.55, l[2] + Math.cos(l[3]) * 2.5, l[3]]), wheelGeo(PROPS[t]), t === 'lampb' ? glowMat(PROPS[t], 'totalEmissiveRadiance+=vec3(1.,.62,.26)*night*5.*smoothstep(.15,.6,-vN0.y);') : wheelMat(PROPS[t], 0, PTEX.props), (m, i, l) => setI(m, i, ...l), far);
-  const halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(17, 17).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: U, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -90, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float night;void main(){float d=length(u-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.32)*pow(max(1.-d,0.),1.8)*night*.55,1.);}' }), LAMPS.length);
-  halo.frustumCulled = false; LAMPS.forEach((l, i) => setI(halo, i, l[0] + Math.sin(l[3]) * 2.8, l[1] + .24, l[2] + Math.cos(l[3]) * 2.8)); scene.add(halo);
+  const ALL = LAMPS.concat(NECK); for (const [t, far] of [['lamp', 380], ['lampb', 420]]) chunked(ALL.map(l => t === 'lamp' ? l : [l[0] + Math.sin(l[3]) * 2.5, l[1] + 8.55, l[2] + Math.cos(l[3]) * 2.5, l[3]]), wheelGeo(PROPS[t]), t === 'lampb' ? glowMat(PROPS[t], 'totalEmissiveRadiance+=vec3(1.,.62,.26)*night*5.*smoothstep(.15,.6,-vN0.y);') : wheelMat(PROPS[t], 0, PTEX.props), (m, i, l) => setI(m, i, ...l), far);
+  const halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(17, 17).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: U, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -90, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float night;void main(){float d=length(u-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.32)*pow(max(1.-d,0.),1.8)*night*.55,1.);}' }), ALL.length);
+  halo.frustumCulled = false; ALL.forEach((l, i) => setI(halo, i, l[0] + Math.sin(l[3]) * 2.8, l[1] + .24, l[2] + Math.cos(l[3]) * 2.8)); scene.add(halo);
+}
+{ // the lamps of Marine Drive seen from across the bay: small lights that never shrink below a few pixels
+  const g = new THREE.BufferGeometry(), P = []; for (const l of NECK.concat(LAMPS.filter(l => { const n = nearRoad(l[0], l[2], 1); return n && n.p.r.id === 0; }))) P.push(l[0] + Math.sin(l[3]) * 2.6, l[1] + 8.45, l[2] + Math.cos(l[3]) * 2.6); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { night: U.night, px: { value: 1 } }, vertexShader: 'uniform float px;varying float k;void main(){vec4 p=modelViewMatrix*vec4(position,1.);float d=-p.z;k=smoothstep(45.,140.,d)*(1.-smoothstep(900.,1500.,d)*.7);gl_PointSize=clamp(2600./d,6.5,11.)*px;gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float k;uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.62,.24)*9.*pow(max(1.-d,0.),1.5)*night*k,1.);}' }));
+  m.frustumCulled = false; m.renderOrder = 75; m.onBeforeRender = r => { m.material.uniforms.px.value = r.getPixelRatio() * Math.max(.6, Math.min(1.4, innerHeight / 800)); }; scene.add(m);
 }
 {
   const sway = m => { m.onBeforeCompile = s => { s.uniforms.time = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float time;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{float a=time*1.3+instanceMatrix[3].x+position.x*.7;transformed.xz+=vec2(sin(a),cos(a*.8))*.035*max(position.y-2.,0.);}'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.9,1.,.35)*.10*(1.-min(1.,vNormal.y+.4));'); }; return m; };
@@ -383,10 +398,11 @@ for (let i = 0; i < 40; i++) { const x = -640 + R() * 130, z = 640 + R() * 140; 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#0d0d0e', transparent: true, opacity: .6 })));
 }
 { // sea wall and tetrapods along the coast
-  const w = new Kit(); coastPts.forEach((p, i) => { if (!i) return; const a = coastPts[i - 1], L = Math.hypot(p.x - a.x, p.z - a.z), cx = (p.x + a.x) / 2, cz = (p.z + a.z) / 2; const beach = Math.hypot(cx + 335, cz - 712) < 75 || (cx < -770 && cz < -1070 && cz > -1430); const br = cx < -640 && cz > -240 && cz < -170 || cx < -540 && cx > -660 && cz < -680 && cz > -712 || Math.abs(cz - 300) < 9 && cx < -500 && cx > -560; if (!beach && !br) w.box(cx, 0, cz, .7, .75, L + .2, '#b9ae9c', { ry: Math.atan2(p.x - a.x, p.z - a.z) }); });
+  const w = new Kit(); coastPts.forEach((p, i) => { if (!i) return; const a = coastPts[i - 1], L = Math.hypot(p.x - a.x, p.z - a.z), cx = (p.x + a.x) / 2, cz = (p.z + a.z) / 2; const beach = Math.hypot(cx + 335, cz - 712) < 75 || (cx < -770 && cz < -1070 && cz > -1430); const br = cx < -640 && cz > -240 && cz < -170 || cx < -540 && cx > -660 && cz < -680 && cz > -712 || Math.abs(cz - 300) < 9 && cx < -500 && cx > -560; if (!beach && !br && !seaFront(cx, cz, 34)) w.box(cx, 0, cz, .7, .75, L + .2, '#b9ae9c', { ry: Math.atan2(p.x - a.x, p.z - a.z) }); });
   scene.add(w.mesh(MAT.stone));
+  window.PARAPET = []; let rest = 0; coastPts.forEach((p, i) => { const a = coastPts[i + 1]; if (!a) return; const L = Math.hypot(a.x - p.x, a.z - p.z), tx = (a.x - p.x) / L, tz = (a.z - p.z) / L; for (; rest < L; rest += 2.96) { const x = p.x + tx * rest, z = p.z + tz * rest; if (!seaFront(x, z, 34) || Math.hypot(x + 335, z - 712) < 75) continue; const s = landAt(x + tz * 5, z - tx * 5) ? 1 : -1; PARAPET.push([x + tz * s * .7, z - tx * s * .7, Math.atan2(tz * s, -tx * s)]); } rest -= L; });
   const t = new Kit(); for (const d of [[0, 1, 0], [.94, -.33, 0], [-.47, -.33, .82], [-.47, -.33, -.82]]) t.beam([0, 0, 0], d.map(v => v * 1.5), .42, '#7f7a72', { seg: 7 });
-  const T = []; coastPts.forEach(p => { if (p.x < -200 && p.z > 760 && p.z < 1180 || p.x < -540 && p.z > 0 && p.z < 270 || p.x < -640 && p.z < 0 && p.z > -220) for (let i = 0; i < 4; i++) T.push([p.x - 2.5 - R() * 5, -1.5 + R() * .8, p.z + (R() - .5) * 9]); });
+  const T = []; coastPts.forEach((p, i) => { const a = coastPts[i + 1]; if (!a || !seaFront(p.x, p.z, 34) || Math.hypot(p.x + 335, p.z - 712) < 78) return; const l = Math.hypot(a.x - p.x, a.z - p.z); let nx = -(a.z - p.z) / l, nz = (a.x - p.x) / l; if (landAt(p.x + nx * 5, p.z + nz * 5)) { nx = -nx; nz = -nz; } for (let q = 0; q < Math.round(l * .42); q++) { const u = R(), v = 2.2 + R() * 4.6; T.push([lerp(p.x, a.x, u) + nx * v, -2.1 + R() * .7, lerp(p.z, a.z, u) + nz * v]); } });
   chunked(T, t.geometry(), MAT.fast, (m, i, p) => setI(m, i, ...p, R() * 6, 1, R() * 3), 260);
 }
 
@@ -428,7 +444,7 @@ const metroDeck = METRO.S.map(p => ({ ...p, y: 9 }));
   const mats = F.map(f => { const t = textTex(1024, 512, (g, w, h) => { g.fillStyle = f[2]; g.fillRect(0, 0, w, h); g.fillStyle = f[3]; g.globalAlpha = .16; for (let i = 0; i < 22; i++) { g.beginPath(); g.moveTo(780, 260); const a = i / 22 * TAU; g.arc(780, 260, 900, a, a + .14); g.fill(); } g.globalAlpha = 1; g.beginPath(); g.arc(790, 230, 130, 0, TAU); g.fill(); g.fillStyle = f[2]; g.beginPath(); g.arc(790, 215, 62, 0, TAU); g.fill(); g.beginPath(); g.ellipse(790, 365, 110, 85, 0, PI, 0); g.fill(); g.fillStyle = '#111'; g.fillRect(735, 196, 50, 24); g.fillRect(797, 196, 50, 24); g.fillRect(780, 200, 20, 6); g.fillStyle = f[3]; g.font = '700 92px "Yatra One",Georgia,serif'; g.fillText(f[1], 50, 190, 560); g.font = '700 64px "Yatra One",Georgia,serif'; g.fillText(f[0], 50, 300, 560); g.font = '34px Mukta,sans-serif'; g.fillText(f[4], 52, 380); }); return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0, roughness: .7 }); });
   window.boardMats = mats; artReady.then(() => mats.forEach((m, i) => { const t = m.map || m.emissiveMap, g = t.image.getContext('2d'), P = artImg.posters, w = P.width / 2, h = P.height / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(P, (i % 2) * w + 3, (i >> 1) * h + 3, w - 6, h - 6, 0, 0, 1024, 512); t.needsUpdate = true; })); let n = 0; const k = new Kit();
   for (const r of ROADS) if (!r.bridge && r !== METRO) for (let i = 14; i < r.S.length - 6; i += 31) {
-    const p = r.S[i], s = n % 2 ? 1 : -1, o = (r.w / 2 + 3.3) * s, x = p.x + p.tz * o, z = p.z - p.tx * o; if (nearJunc(x, z, 10)) continue; const e = nearRoad(x, z, 1, r); if (e && e.edge < 6) continue;
+    const p = r.S[i], s = n % 2 ? 1 : -1, o = (r.w / 2 + 3.3) * s, x = p.x + p.tz * o, z = p.z - p.tx * o; if (nearJunc(x, z, 10)) continue; const e = nearRoad(x, z, 1, r); if (e && e.edge < 6) continue; if (r.id === 0 && s > 0 && seaSide(i)) { n++; continue; }
     const ry = Math.atan2(p.tx, p.tz); const b = new THREE.Mesh(new THREE.PlaneGeometry(11, 5.5), mats[n % 4]); b.position.set(x + p.tz * s * 2.4, 11.5, z - p.tx * s * 2.4); b.rotation.y = ry + (s > 0 ? PI : PI); scene.add(b); const b2 = b.clone(); b2.rotation.y += PI; b2.material = mats[(n + 1) % 4]; b2.position.x += p.tx * .3; b2.position.z += p.tz * .3; b.position.x -= p.tx * .1; b.position.z -= p.tz * .1; scene.add(b2);
     k.cyl(x, 0, z, .28, 9.2, '#44474a', { seg: 8 }); k.box(b.position.x + p.tx * .12, 8.4, b.position.z + p.tz * .12, 11.4, .3, .18, '#33363a', { ry }); addSolid({ x, z, w: .6, d: .6, h: 9 }); n++;
   }
