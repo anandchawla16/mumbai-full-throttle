@@ -39,12 +39,12 @@ const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), blobMat = new TH
 const blobs = { m: inst(blobGeo, blobMat, 260, false), n: 0, begin() { this.n = 0; }, add(x, y, z, ry, w, l, rx = 0) { if (this.n < 260 && Math.hypot(x - camera.position.x, z - camera.position.z) < 95) setI(this.m, this.n++, x, y, z, ry, [w, 1, l], rx); }, end() { this.m.count = this.n; this.m.instanceMatrix.needsUpdate = true; } }; blobs.m.renderOrder = 3; scene.add(blobs.m);
 const parkBlobs = (l, w, d) => chunked(l, blobGeo, blobMat, (m, i, p) => { setI(m, i, p[0], p[1] + .012, p[2], p[3], [w, 1, d]); m.castShadow = false; }, 120, 170);
 PTEX.wheels = artTex('wheels', { flipY: false }); PTEX.props = artTex('props', { flipY: false });
-function wheelMat(d, lit = 1, tex = PTEX.wheels) {
+function wheelMat(d, lit = 1, tex = PTEX.wheels, amb = .05) {
   const m = new THREE.MeshStandardMaterial({ roughness: .34, metalness: 0 });
   m.onBeforeCompile = s => {
-    s.uniforms.bt = { value: tex }; s.uniforms.night = U.night; s.uniforms.lit = { value: lit }; s.uniforms.lF = { value: new V3(d.l[0], d.l[1], d.l[2]) }; s.uniforms.lR = { value: new V3(d.l[3], d.l[4], d.l[5]) };
+    s.uniforms.bt = { value: tex }; s.uniforms.night = U.night; s.uniforms.lit = { value: lit }; s.uniforms.amb = { value: amb }; s.uniforms.lF = { value: new V3(d.l[0], d.l[1], d.l[2]) }; s.uniforms.lR = { value: new V3(d.l[3], d.l[4], d.l[5]) };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aUv;attribute float aS;varying vec2 vA;varying float vS;varying vec3 vO,vN0;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=aUv;vS=aS;vO=position;vN0=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D bt;uniform vec3 lF,lR;uniform float night,lit;varying vec2 vA;varying float vS;varying vec3 vO,vN0;float gGl;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D bt;uniform vec3 lF,lR;uniform float night,lit,amb;varying vec2 vA;varying float vS;varying vec3 vO,vN0;float gGl;')
       .replace('#include <color_fragment>', `vec4 bc=texture2D(bt,vA);gGl=1.-smoothstep(.38,.52,bc.a);float pm=smoothstep(.72,.95,bc.a);
       #ifdef USE_COLOR
       diffuseColor.rgb=mix(bc.rgb,bc.rgb*vColor*2.7,pm);
@@ -54,7 +54,7 @@ function wheelMat(d, lit = 1, tex = PTEX.wheels) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.93,vS),.1,gGl);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       if(abs(vN0.z)>.25){vec3 l=vN0.z>0.?lF:lR;float d=length(vec2(abs(vO.x)-l.x,vO.y-l.y))/l.z,g=1.-smoothstep(.45,1.15,d);totalEmissiveRadiance+=(vN0.z>0.?vec3(1.,.9,.68)*3.2:vec3(1.,.05,.03)*1.6)*g*night*lit;}
-      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.45)*night*.05;`);
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.45)*night*amb;`);
   };
   m.customProgramCacheKey = () => 'wheels'; return m;
 }
