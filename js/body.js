@@ -58,3 +58,5 @@ function wheelMat(d, lit = 1, tex = PTEX.wheels, amb = .05) {
   };
   m.customProgramCacheKey = () => 'wheels'; return m;
 }
+// same material with one extra glowing part, written as a line of shader code
+function glowMat(d, line, amb) { const m = wheelMat(d, 0, PTEX.props, amb), base = m.onBeforeCompile; m.customProgramCacheKey = () => 'glow' + line; m.onBeforeCompile = s => { base(s); s.fragmentShader = s.fragmentShader.replace('totalEmissiveRadiance+=diffuseColor', line + '\ntotalEmissiveRadiance+=diffuseColor'); }; return m; }

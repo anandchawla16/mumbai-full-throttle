@@ -298,7 +298,7 @@ bMat.onBeforeCompile = s => {
 {
   const parts = []; // [x,y,z,ry,w,h,d,type,seed,color]
   const tanks = new Kit(); tanks.cyl(0, .5, 0, .9, 1.7, '#17181a', { seg: 10 }); tanks.cone(0, 2.2, 0, .9, .35, '#17181a', { seg: 10 }); tanks.box(0, 0, 0, 1.8, .5, 1.8, '#8c857a');
-  const TK = [], TP = [], AC = [], AW = [], FD = [], BC = [];
+  const TK = [], TP = [], AC = [], AW = [], FD = [], BC = [], CO = [];
   for (const b of BL) {
     if (b.z > 250 && (b.t === 2 || b.t === 3)) { b.t = R() < .65 ? 1 : 0; b.h = 14 + R() * 9; } // old Colaba and Fort stay low-rise
     const col = pick(HUES[b.t], R), sd = R(), c = Math.cos(b.ry), s = Math.sin(b.ry), L = (lx, lz) => [b.x + lx * c + lz * s, b.z - lx * s + lz * c]; if (b.t < 4) b.h = Math.round(b.h / 3.4) * 3.4 + 1.4;
@@ -313,7 +313,7 @@ bMat.onBeforeCompile = s => {
       for (const q of [-1, 1]) {
         if (b.t === 1) for (let i = 0; i < nb; i++) if ((i + (sd > .5)) % 2 === 0 || nb < 3) for (let f = 1; (f + 1) * 3.4 + .9 < b.h + .6; f++) { const [x, z] = L(((i + .5) / nb - .5) * b.w, q * b.d / 2); BC.push([x, f * 3.4 + .9 + .34, z, b.ry + (q < 0 ? PI : 0)]); }
         for (let i = 0; i <= nb; i += b.t ? 2 : 1) { const [x, z] = L((i / nb - .5) * b.w * .985, q * (b.d / 2 + .08)); FD.push([x, 4.3, z, b.ry, b.t ? .26 : .2, b.h - 4.3, .16, 5, sd, PL]); }
-        for (let i = 0; i <= ns; i++) { const [x, z] = L((i / ns - .5) * b.w * .985, q * (b.d / 2 + .16)); FD.push([x, 0, z, b.ry, .2, 4.15, .2, 5, sd, PL]); }
+        for (let i = 0; i <= ns; i++) { const [x, z] = L((i / ns - .5) * b.w * .985, q * (b.d / 2 + .16)); CO.push([x, 0, z, b.ry + (q < 0 ? PI : 0), b.t === 0 ? 0 : 1]); }
       }
     }
     if (b.t < 3) for (let i = 0; i < Math.min(9, b.h / 4); i++) { const q = R() < .5 ? -1 : 1, fl = 1 + Math.floor(R() * Math.max(1, Math.min(9, b.h / 3.4 - 2))), [x, z] = L((R() - .5) * b.w * .86, q * (b.d / 2 + .3)); AC.push([x, fl * 3.4 + 1.1, z, b.ry + (q < 0 ? PI : 0)]); }
@@ -327,7 +327,8 @@ bMat.onBeforeCompile = s => {
   for (const [l, max] of [[parts.filter(big), 2400], [parts.filter(p => !big(p)), 1300], [FD, 330]]) chunked(l, g, bMat, (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3], [p[4], p[5], p[6]]); m.setColorAt(i, _c.set(p[9])); }, max, max < 400 ? 130 : 230, (q, l) => { q.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(l.flatMap(p => [p[4], p[5], p[6]])), 3)); q.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(l.flatMap(p => [p[7], p[8]])), 2)); });
   chunked(TK, tanks.geometry(), MAT.fast, (m, i, p) => setI(m, i, p[0], p[1], p[2], p[3]), 260);
   { const k = new Kit(); k.box(0, 0, 0, .95, .62, .42, '#b9b5aa', { glow: -1 }); k.cyl(.12, .31, .2, .24, .04, '#35373a', { rx: PI / 2, seg: 12, glow: -1 }); k.beam([-.3, .1, 0], [-.3, -1.6, -.16], .025, '#8c8678', { seg: 4 }); chunked(AC, k.geometry(), MAT.fast, (m, i, p) => { m.castShadow = false; setI(m, i, p[0], p[1], p[2], p[3]); }, 150, 120);
-    const a = new Kit(); for (let i = 0; i < 8; i++) a.box((i - 3.5) / 8, 0, 0, 1 / 8, .05, 1.7, i % 2 ? '#d8cfba' : '#ffffff', { rx: .3, glow: -1 }); a.box(0, -.42, .8, 1, .2, .04, '#ffffff', { glow: -1 }); chunked(AW, a.geometry(), MAT.tint, (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3], [p[4], 1, 1]); m.setColorAt(i, _c.set(pick(['#9c2a22', '#2a5a80', '#3a6a48', '#a87a22', '#6a5a4a'], R))); }, 230, 170); }
+    for (const [q, t] of [[0, 'pilA'], [1, 'pilB']]) chunked(CO.filter(p => p[4] === q), wheelGeo(PROPS[t]), wheelMat(PROPS[t], 0, PTEX.props, .12), (m, i, p) => { m.castShadow = !LOW; setI(m, i, p[0], p[1], p[2], p[3]); }, 200, 90);
+    chunked(AW, wheelGeo(PROPS.awn), wheelMat(PROPS.awn, 0, PTEX.props, .3), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3], [p[4], 1, 1]); m.setColorAt(i, _c.set(pick(['#a02c24', '#2a5f8c', '#3a7048', '#b8862a', '#7a4a34'], R))); }, 230, 170); }
   { const k = new Kit(), ir = '#1c1d1c'; k.box(0, -.12, .4, 1.8, .13, .86, '#9a8468', { glow: -1 }); for (const s of [-1, 1]) { k.box(s * .62, -.42, .22, .13, .32, .42, '#8a7458', { glow: -1 }); k.box(s * .86, .9, .41, .045, .05, .8, ir); for (const z of [.2, .46]) k.box(s * .86, 0, z, .028, .92, .028, ir); } k.box(0, .9, .8, 1.77, .055, .055, ir); k.box(0, .12, .8, 1.77, .035, .035, ir); for (let i = 0; i < 9; i++) k.box(-.86 + i * .215, 0, .8, .028, .92, .028, ir);
     k.ball(-.55, .32, .55, .24, '#3d5a26', { lo: 1, s: [.26, .3, .2], glow: -1 }); k.ball(.6, .24, .58, .2, '#4d6b2c', { lo: 1, s: [.2, .26, .18], glow: -1 }); k.box(-.55, 0, .55, .22, .2, .2, '#8a4a2c', { glow: -1 }); chunked(BC, k.geometry(), MAT.fast, (m, i, p) => setI(m, i, p[0], p[1], p[2], p[3]), 150, 110); }
   const tp = inst(GEO.box, new THREE.MeshStandardMaterial({ roughness: .6 }), TP.length || 1); TP.forEach((p, i) => { setI(tp, i, p[0], p[1], p[2], p[3], [p[4], .15, p[5]], .06); tp.setColorAt(i, _c.set(pick(['#1f5fb0', '#2a74c8', '#3a6fa0', '#c9862c'], R))); }); scene.add(tp);
@@ -347,8 +348,7 @@ for (let i = 0; i < 900; i++) { const a = R() * TAU, q = pick(HILLS, R), r = Mat
 for (let i = 0; i < 90; i++) { const x = -790 + R() * 40, z = -1420 + R() * 340; if (inland(x, z, 5) && !(nearRoad(x, z)?.edge < 3)) PALMS.push([x, 0, z, .9 + R() * .5]); }
 for (let i = 0; i < 40; i++) { const x = -640 + R() * 130, z = 640 + R() * 140; if (inland(x, z, 6) && !(nearRoad(x, z)?.edge < 3) && !hitSolid(x, z, 0, 4)) TREES.push([x, 0, z, 1 + R() * .6]); }
 {
-  const k = new Kit(); k.cyl(0, 0, 0, .13, 8.4, '#4a4d50', { rt: .6, seg: 8 }); k.cyl(0, 0, 0, .28, .9, '#3a3d40', { seg: 8 }); k.beam([0, 8.3, 0], [0, 8.8, 2.4], .07, '#4a4d50'); k.box(0, 8.65, 2.5, .34, .14, .95, '#4a4d50'); k.box(0, 8.58, 2.5, .28, .09, .85, '#ffd9a0', { glow: .999 });
-  chunked(LAMPS, k.geometry(), MAT.fast, (m, i, l) => setI(m, i, ...l), 380);
+  for (const [t, far] of [['lamp', 380], ['lampb', 300]]) chunked(LAMPS.map(l => t === 'lamp' ? l : [l[0] + Math.sin(l[3]) * 2.5, l[1] + 8.55, l[2] + Math.cos(l[3]) * 2.5, l[3]]), wheelGeo(PROPS[t]), t === 'lampb' ? glowMat(PROPS[t], 'totalEmissiveRadiance+=vec3(1.,.62,.26)*night*5.*smoothstep(.15,.6,-vN0.y);') : wheelMat(PROPS[t], 0, PTEX.props), (m, i, l) => setI(m, i, ...l), far);
   const halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(17, 17).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: U, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -90, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float night;void main(){float d=length(u-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.32)*pow(max(1.-d,0.),1.8)*night*.55,1.);}' }), LAMPS.length);
   halo.frustumCulled = false; LAMPS.forEach((l, i) => setI(halo, i, l[0] + Math.sin(l[3]) * 2.8, l[1] + .24, l[2] + Math.cos(l[3]) * 2.8)); scene.add(halo);
 }
