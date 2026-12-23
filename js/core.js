@@ -7,7 +7,9 @@ const sstep = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const wrapA = a => { a = (a + PI) % TAU; if (a < 0) a += TAU; return a - PI; };
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const R = rng(1924);
+let rSrc = rng(1924); const R = () => rSrc();
+// build something with its own random numbers, then skip n draws of the city's, so the rest of the city keeps its layout
+function ownRandom(seed, n, fn) { const k = rSrc; rSrc = rng(seed); fn(); rSrc = k; for (let i = 0; i < n; i++) R(); }
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -115,9 +117,9 @@ artReady.then(() => setTimeout(() => { TOD.lastEnv = -99; }, 50));
 
 // ---------- post ----------
 const FinalShader = {
-  uniforms: { tDiffuse: { value: null }, blur: { value: 0 }, exp: { value: 1 }, hurt: { value: 0 }, dead: { value: 0 }, tAO: { value: null }, sunC: { value: new THREE.Color() }, px: { value: new THREE.Vector2() }, time: U.time, tD: { value: null }, nf: { value: new THREE.Vector2() }, cR: { value: new V3() }, cU: { value: new V3() }, cF: { value: new V3() }, cY: { value: 0 }, sunD: U.sun, hzA: { value: new THREE.Color() }, hzB: { value: new THREE.Color() }, hz: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, blur: { value: 0 }, exp: { value: 1 }, hurt: { value: 0 }, dead: { value: 0 }, tAO: { value: null }, tB: { value: null }, bR: { value: new THREE.Vector4(0, 0, 0, 0) }, bS: { value: new THREE.Vector3(1, 1, 0) }, bG: { value: 0 }, sunC: { value: new THREE.Color() }, px: { value: new THREE.Vector2() }, time: U.time, tD: { value: null }, nf: { value: new THREE.Vector2() }, cR: { value: new V3() }, cU: { value: new V3() }, cF: { value: new V3() }, cY: { value: 0 }, sunD: U.sun, hzA: { value: new THREE.Color() }, hzB: { value: new THREE.Color() }, hz: { value: 0 } },
   vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `varying vec2 v;uniform sampler2D tDiffuse;uniform float blur,exp,hurt,time,dead;uniform vec2 px;uniform sampler2D tAO;uniform highp sampler2D tD;uniform vec3 sunC,cR,cU,cF,sunD,hzA,hzB;uniform vec2 nf;uniform float hz,cY;
+  fragmentShader: `varying vec2 v;uniform sampler2D tDiffuse;uniform float blur,exp,hurt,time,dead;uniform vec2 px;uniform sampler2D tAO;uniform highp sampler2D tD;uniform vec3 sunC,cR,cU,cF,sunD,hzA,hzB;uniform vec2 nf;uniform float hz,cY,bG;uniform sampler2D tB;uniform vec4 bR;uniform vec3 bS;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
   void main(){vec2 d=v-vec2(.5,.52);float r=dot(d,d);vec3 c=vec3(0.);
     if(blur>.01){float jt=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));for(int i=0;i<7;i++){float k=(float(i)+jt)/7.;vec2 o=d*blur*r*.34*k;c+=vec3(texture2D(tDiffuse,v-o*1.04).r,texture2D(tDiffuse,v-o).g,texture2D(tDiffuse,v-o*.96).b);}c/=7.;}
@@ -128,6 +130,7 @@ const FinalShader = {
     vec2 ap=1./vec2(textureSize(tAO,0));vec2 a4=(texture2D(tAO,v+ap*vec2(.5,1.)).rg+texture2D(tAO,v+ap*vec2(-1.,.5)).rg+texture2D(tAO,v+ap*vec2(-.5,-1.)).rg+texture2D(tAO,v+ap*vec2(1.,-.5)).rg)*.25;
     c*=mix(vec3(1.),vec3(.95,.97,1.)*a4.r,.92);
     {float zz=texture2D(tD,v).r;if(zz<.99999){zz=zz*2.-1.;float z=2.*nf.x*nf.y/(nf.y+nf.x-zz*(nf.y-nf.x));vec3 dr=cF+cR*(v.x*2.-1.)+cU*(v.y*2.-1.);float my=max(cY+dr.y*z*.5,0.);float ph=pow(max(dot(normalize(dr),sunD),0.),5.);float h=1.-exp2(-1.4427*max(z-30.,0.)*hz*(1.+ph*1.6)*exp2(-my*.0262));c=mix(c,mix(hzA,hzB,ph),h);}}
+    if(bR.z>0.){vec2 q=(v-bR.xy)/bR.zw;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){vec4 b=texture2D(tB,q*bS.xy);if(b.a>.003){float zz=texture2D(tD,v).r*2.-1.;float z=2.*nf.x*nf.y/(nf.y+nf.x-zz*(nf.y-nf.x));b*=step(bS.z,z);b.rgb*=mix(1.,a4.r,.12);c=c*(1.-b.a)+b.rgb+max(c-b.rgb*1.4,0.)*b.a*bG;}}}
     c+=sunC*a4.g;c=aces(c*exp*.94);
     float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,mix(1.08,.12,dead));c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(1.04,1.,.95),.2*(1.-smoothstep(.0,.30,l)));c=mix(c,c*c*(3.-2.*c),.34);c*=mix(vec3(1.),vec3(1.04,1.,.94),l);
     c*=1.-r*.45;c=mix(c,c*vec3(1.3,.35,.3),hurt*r*3.);
@@ -156,6 +159,20 @@ const AOP = (() => {
     camera.getWorldDirection(t); const f = t.dot(U.sun.value); t.copy(U.sun.value).multiplyScalar(1000).add(camera.position).project(camera); u.sp.value.set(t.x * .5 + .5, t.y * .5 + .5, f > .15 && !calm ? sstep(.15, .7, f) * sstep(-.06, .04, U.sun.value.y) * (1 - U.storm.value) : 0);
     finalPass.uniforms.sunC.value.copy(U.sunCol.value).multiplyScalar(.9); renderer.setRenderTarget(rt); renderer.render(sc, oc); renderer.setRenderTarget(null); } };
 })();
+// The bike and rider are drawn a second time at the screen's full sharpness with smoothed edges, into a small picture that
+// the last pass lays over the lighter world picture. Keeps them crisp on phones and laptops without slowing the whole city.
+const SHARP = { on: LOW, rt: null, cam: new THREE.PerspectiveCamera(), out: 1, N: 384, max: 960, t: new V3(), render() {
+  const f = finalPass.uniforms; f.bR.value.z = 0; camera.layers.enable(1); if (!this.on || typeof bike === 'undefined' || cam.mode === 2 && game.on || !bike.visible) return;
+  if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(this.N, this.N, { type: THREE.HalfFloatType, samples: 4 }); this.rt.texture.generateMipmaps = false; f.tB.value = this.rt.texture; this.cam.layers.set(1); for (const l of [sunL, hemi, headLight]) l.layers.enable(1); bike.traverse(o => { if (!(o.layers.mask & 2)) o.layers.enable(1); }); }
+  const t = this.t.set(0, .82, 0).applyQuaternion(bike.quaternion).add(bike.position), W = renderer.domElement.width, H = renderer.domElement.height, d = t.distanceTo(camera.position); if (d < 1.75) return; t.project(camera); if (t.z > 1) return;
+  const r = 1.62 / Math.sqrt(d * d - 2.6), hy = r * camera.projectionMatrix.elements[5] * .5 * H, hx = hy, px = (t.x * .5 + .5) * W, py = (.5 - t.y * .5) * H, x0 = clamp(Math.floor(px - hx), 0, W), x1 = clamp(Math.ceil(px + hx), 0, W), y0 = clamp(Math.floor(py - hy), 0, H), y1 = clamp(Math.ceil(py + hy), 0, H), w = x1 - x0, h = y1 - y0; if (w < 8 || h < 8) return;
+  { const q = Math.min(this.max, Math.ceil(Math.max(w, h) / 192) * 192); if (q > this.N || q < this.N * .55) { this.N = q; this.rt.setSize(q, q); } } // only as big as the bike is on screen
+  const k = Math.min(1, this.N / Math.max(w, h)), vw = Math.floor(w * k), vh = Math.floor(h * k), c = this.cam, E1 = camera.projectionMatrix.elements; c.matrixWorldInverse.copy(camera.matrixWorldInverse); c.matrixWorld.copy(camera.matrixWorld); c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; c.position.copy(camera.position); c.near = camera.near; c.far = camera.far;
+  // squeeze the main view's projection down to just this rectangle
+  const sx = W / w, sy = H / h, ox = -((x0 + x1) / W - 1) * sx, oy = ((y0 + y1) / H - 1) * sy, m = c.projectionMatrix.copy(camera.projectionMatrix).elements; for (let i = 0; i < 4; i++) { m[i * 4] = E1[i * 4] * sx + E1[i * 4 + 3] * ox; m[i * 4 + 1] = E1[i * 4 + 1] * sy + E1[i * 4 + 3] * oy; } c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+  const a = renderer.getClearAlpha(), au = scene.matrixWorldAutoUpdate, bg = scene.background; scene.matrixWorldAutoUpdate = false; scene.background = null; this.rt.viewport.set(0, 0, vw, vh); this.rt.scissor.set(0, 0, vw, vh); this.rt.scissorTest = true; renderer.setRenderTarget(this.rt); if (!this.ok) { const g = renderer.getContext(); if (g.checkFramebufferStatus(g.FRAMEBUFFER) !== g.FRAMEBUFFER_COMPLETE) { this.on = false; renderer.setRenderTarget(null); scene.matrixWorldAutoUpdate = au; scene.background = bg; return; } this.ok = true; } renderer.setClearAlpha(0); renderer.clear(); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(scene, c); renderer.autoClear = ac; renderer.setClearAlpha(a); renderer.setRenderTarget(null); scene.matrixWorldAutoUpdate = au; scene.background = bg;
+  f.bR.value.set(x0 / W, 1 - y1 / H, w / W, h / H); f.bS.value.set(vw / this.N, vh / this.N, Math.max(.3, d - 1.5)); f.bG.value = E.nitro ? 1 : 0; camera.layers.disable(1); } };
+class SharpPass extends THREE.Pass { constructor() { super(); this.needsSwap = false; } render() { SHARP.render(); } }
 class AOPass extends THREE.Pass { constructor() { super(); this.needsSwap = false; } setSize(w, h) { AOP.rt.setSize(Math.ceil(w / (LOW ? 3 : 2)), Math.ceil(h / (LOW ? 3 : 2))); } render() { AOP.render(); } }
 let gfx = 0; try { gfx = +localStorage.getItem('mumbai-gfx') || 0; } catch { } // 0 auto, 1 smooth, 2 sharp
 let composer, bloom, finalPass, quality = gfx === 1 ? .62 : LOW && !gfx ? .85 : 1;
@@ -165,12 +182,12 @@ let composer, bloom, finalPass, quality = gfx === 1 ? .62 : LOW && !gfx ? .85 : 
   for (const t of [composer.renderTarget1, composer.renderTarget2]) { t.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); }
   composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(new AOPass());
   bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), .42, .55, 1.0); { const s = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => s(w / (LOW ? 4 : 2), h / (LOW ? 4 : 2)); } composer.addPass(bloom);
-  finalPass = new THREE.ShaderPass(FinalShader); composer.addPass(finalPass); finalPass.uniforms.tAO.value = AOP.rt.texture;
+  composer.addPass(new SharpPass()); finalPass = new THREE.ShaderPass(FinalShader); composer.addPass(finalPass); finalPass.uniforms.tAO.value = AOP.rt.texture;
 }
 function resize() {
   const el = document.getElementById('game'), w = el.clientWidth || 1, h = el.clientHeight || 1;
   const pr = Math.min(devicePixelRatio || 1, isTouch ? 1.8 : LOW ? 1 : 1.6, gfx === 2 ? 9 : Math.sqrt((LOW ? 1.05e6 : 3.6e6) / (innerWidth * innerHeight))) * quality;
-  renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
+  const out = SHARP.out = LOW ? Math.max(pr, Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.3e6 / (w * h)))) : pr; renderer.setPixelRatio(out); renderer.setSize(w, h, false);
   composer.setPixelRatio(1); composer.setSize(Math.floor(w * pr), Math.floor(h * pr));
   finalPass.uniforms.px.value.set(LOW ? 1 / (w * pr) : 0, 1 / (h * pr)); camera.aspect = w / h; camera.updateProjectionMatrix();
 }

@@ -44,7 +44,7 @@ groundMat.onBeforeCompile = s => {
     .replace('#include <color_fragment>', `vec2 gu=(vW.xz-vec2(${MAP.x0}.,${MAP.z0}.))/vec2(${MAP.w * 2}.,${MAP.h * 2}.);
     vec4 gt=texture2D(gm,gu);float gd=length(vViewPosition),gf=1.-smoothstep(20.,80.,gd);float grn=clamp(smoothstep(.0,.05,gt.g-gt.r)+smoothstep(.12,.25,gt.r-gt.b),0.,1.);
     vec3 br=texture2D(pvR,vW.xz*.035).rgb,bs=texture2D(pvR,vW.zx*.21).rgb;float lm=dot(br+bs*.6,vec3(3.4));gH=0.;
-    vec3 conc=texture2D(pv,vW.xz/5.6).rgb*(.60+.30*lm);vec3 nat=gt.rgb*(.25+.42*lm);diffuseColor.rgb=mix(conc,nat,grn);
+    vec3 conc=texture2D(pv,vW.xz/5.6).rgb*(.60+.30*lm);vec3 nat=gt.rgb*(.25+.42*lm);{float gp=fb2(vW.xz*.09),gb=vn(vW.xz*8.)*.5+vn(vW.xz*21.+3.)*.5;vec3 gr=mix(vec3(.075,.092,.028),vec3(.165,.135,.062),smoothstep(.32,.72,gp))*(.5+.42*lm)*(.62+.76*mix(.5,gb,gf));nat=mix(nat,gr,smoothstep(.0,.05,gt.g-gt.r));}diffuseColor.rgb=mix(conc,nat,grn);
     float sk=smoothstep(.2,.36,gt.r-gt.b);wetS=0.;if(sk>.001){vec2 sw=vW.xz+vec2(vn(vW.xz*.11),vn(vW.zx*.11))*1.6;vec3 s1=texture2D(snd,vW.xz/4.6).rgb,s2=texture2D(snd,vec2(vW.z,-vW.x)/19.+.37).rgb;
       float l1=dot(s1,vec3(.333)),big=vn(sw*.07)*.6+vn(sw*.23)*.4;vec3 sd=mix(s1,vec3(.275,.19,.115)*(.55+.45*l1/.2),smoothstep(25.,110.,gd)*.75)*(.62+.38*dot(s2,vec3(.333))/.2)*(.8+.36*big);
       wetS=smoothstep(.62,.9,texture2D(sh,gu).r+(vn(vW.xz*.16)-.5)*.14);sd*=mix(vec3(1.),vec3(.42,.42,.45),wetS);diffuseColor.rgb=mix(diffuseColor.rgb,sd,sk);gH=dot(texture2D(snd,vW.xz/4.6,2.2).rgb,vec3(.333))*.2*gf*sk*(1.-wetS*.7);wetS*=sk;}
