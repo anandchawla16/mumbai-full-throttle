@@ -42,13 +42,13 @@ button:hover{background:#ffd84d}button:focus-visible,input:focus-visible+i{outli
 .pad{position:absolute;bottom:18px;display:none;gap:10px;z-index:2}.pad button{width:66px;height:66px;border-radius:50%;background:#17171a99;color:var(--w);border:2px solid #fff8;padding:0;font-size:14px;touch-action:none}.pad .gas{width:84px;height:84px;background:#ffc400d0;color:var(--k)}#pl{left:14px}#prr{right:12px;align-items:end;flex-wrap:wrap-reverse;justify-content:end;width:190px}
 @media(max-width:760px){#menu{max-width:none;justify-content:flex-start;background:linear-gradient(#17171ae0,#17171a99 40%,#17171a00 56%);gap:14px}#paints{gap:4px}#paints label{width:62px}#menu .keys{font-size:14px;gap:2px 12px}#cash{font-size:30px}#kmh{font-size:42px}#street{font-size:21px}#map{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.2fr) minmax(0,1fr)}}
 @media(max-height:560px){#menu{gap:9px;justify-content:center}#menu h1{font-size:36px}#paints span{display:none}#paints i{width:36px;height:36px}#bar{display:flex;top:84px}}
-#pz{display:none}
+@media(orientation:landscape) and (max-height:560px){#map{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 16px;padding-top:12px;padding-bottom:12px}#map h2{font-size:24px}#mapx{min-height:44px;padding:6px 14px}}#pz,#mb{display:none}.play #mini{pointer-events:auto;cursor:pointer}
 @media(pointer:coarse){
 #game{--l:calc(12px + env(safe-area-inset-left));--rr:calc(12px + env(safe-area-inset-right));--t:calc(10px + env(safe-area-inset-top));--b:calc(12px + env(safe-area-inset-bottom));height:100dvh}body{position:fixed;inset:0}
 .tonly{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:640px}.tonly button{background:#3a3a40;color:var(--w);min-height:48px}#pause .keys,#menu .keys,#bar,#street,#br small,#gear,#bf{display:none}.sheet{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom))}
-.play .pad{display:flex}.pad{bottom:var(--b);gap:12px}.pad button{width:68px;height:68px;background:#0002;border:1.5px solid #fff7;color:#fff;font:600 13px/1 Khand,Mukta;letter-spacing:.3px;text-shadow:0 1px 3px #000;opacity:.62}.pad button.on{background:#ffc400;color:#17171a;opacity:1;text-shadow:none}.pad svg,#pz svg{width:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.play .pad{display:flex}.pad{bottom:var(--b);gap:12px}.pad button{width:68px;height:68px;background:#0002;border:1.5px solid #fff7;color:#fff;font:600 13px/1 Khand,Mukta;letter-spacing:.3px;text-shadow:0 1px 3px #000;opacity:.62}.pad button.on{background:#ffc400;color:#17171a;opacity:1;text-shadow:none}.pad svg,#pz svg,#mb svg{width:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #pl{left:var(--l)}#pl button{width:74px;height:74px}#prr{right:var(--rr);width:auto;display:none;grid-template-columns:auto auto;gap:10px;justify-items:center;align-items:center}.play #prr{display:grid}#prr button{width:54px;height:54px}#prr .gas{width:74px;height:74px;background:#ffc40044;border-color:#ffc400;color:#fff;font-size:16px}#prr .gas.on{background:#ffc400;color:#17171a}
-.play #pz{display:grid;place-items:center}#pz{position:absolute;top:var(--t);right:var(--rr);width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:#0003;border:0;color:#fff;z-index:2}#pz svg{width:22px}
+.play #pz,.play #mb{display:grid;place-items:center}#pz,#mb{position:absolute;top:var(--t);right:var(--rr);width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:#0003;border:0;color:#fff;z-index:2}#pz svg{width:22px}#mb{top:calc(var(--t) + 54px);background:#0006}#mb svg{width:24px;stroke-width:2.2}
 #bl{left:var(--l);top:var(--t);bottom:auto;width:72px}#mini{height:72px;object-fit:cover;border-radius:50%;opacity:.88}#nb{height:4px;margin:4px 8px 0;border-radius:2px;overflow:hidden}
 #br{left:calc(var(--l) + 82px);top:calc(var(--t) + 2px);right:auto;bottom:auto}#kmh{font-size:32px}#gps{left:calc(var(--l) + 82px);top:calc(var(--t) + 33px);bottom:auto;max-width:130px;font-size:13px;line-height:1.1}#gd{font-size:15px}
 #tr{top:calc(var(--t) + 4px);right:calc(var(--rr) + 54px)}#cash{font-size:21px}#count{font-size:14px;line-height:1.1}#stars{font-size:16px;letter-spacing:2px}
@@ -74,12 +74,13 @@ button:hover{background:#ffd84d}button:focus-visible,input:focus-visible+i{outli
   <div id="ev" aria-live="polite"><div id="evt"></div><div id="evd"></div><div id="evs"></div><div id="evb"></div></div>
   <div id="banner" aria-live="polite"><div id="bh" lang="mr"></div><div id="bn"></div><div id="bf"></div></div>
   <div id="toast"></div><button id="ferry" data-act="KeyE" hidden></button>
-  <div id="bl" class="hud"><canvas id="mini" width="432" height="270"></canvas><div id="nb"><div id="nit"></div></div></div><div id="street" class="hud"></div>
+  <div id="bl" class="hud"><canvas id="mini" data-act="KeyM" width="432" height="270"></canvas><div id="nb"><div id="nit"></div></div></div><div id="street" class="hud"></div>
   <div id="gps" class="hud"><span id="gn"></span><span id="gd"></span></div>
   <div id="br" class="hud"><div id="kmh">0</div><small>km/h</small><div id="gear">N</div></div>
   <div id="pl" class="pad"><button data-hold="left" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><button data-hold="right" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button></div>
   <div id="prr" class="pad"><button data-hold="drift">Drift</button><button data-hold="nitro">Nitro</button><button data-hold="down">Brake</button><button class="gas" data-hold="up">Gas</button></div>
   <button id="pz" data-act="KeyP" aria-label="Pause and options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="mb" data-act="KeyM" aria-label="Open the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20ZM9 4v13.5M15 6.5V20"/></svg></button>
   <section id="map" class="sheet" hidden><header><h2>Pick your next stop</h2><button id="mapx">Back to the bike</button></header><canvas id="big"></canvas><ul id="list"></ul></section>
   <section id="pause" class="sheet" hidden><h2>Chai break</h2><button id="resume">Keep riding</button><ul class="keys"><li><b>W S</b> gas, brake</li><li><b>A D</b> steer</li><li><b>Space</b> drift</li><li><b>Shift</b> nitro</li><li><b>Q</b> wheelie</li><li><b>S</b> in the air: backflip</li><li><b>H</b> horn</li><li><b>N</b> next radio station</li><li><b>C</b> camera</li><li><b>T</b> time of day</li><li><b>M</b> map</li><li><b>R</b> back to road</li><li><b>V</b> sound</li><li><b>E</b> board the ferry</li><li><b>G</b> graphics</li></ul><div class="tonly"><button data-act="KeyM">Map</button><button data-act="KeyC">Change camera</button><button data-act="KeyN">Next radio station</button><button data-act="KeyV" id="snd2">Sound on</button><button data-act="KeyT">Change time of day</button><button data-act="KeyR">Back to road</button></div><button data-act="KeyG" id="gfx">Graphics</button><button id="reset">Erase progress and start over</button></section>
   <div id="out" aria-live="assertive"><b>Wiped out</b></div>
@@ -93,21 +94,21 @@ button:hover{background:#ffd84d}button:focus-visible,input:focus-visible+i{outli
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="js/art.js?v=15"></script>
-<script src="js/art-landmarks.js?v=15"></script>
-<script src="js/people.js?v=15"></script>
-<script src="js/wheels.js?v=15"></script>
-<script src="js/props.js?v=15"></script>
-<script src="js/core.js?v=15"></script>
-<script src="js/body.js?v=15"></script>
-<script src="js/city.js?v=15"></script>
-<script src="js/stadium.js?v=15"></script>
-<script src="js/monuments.js?v=15"></script>
-<script src="js/landmarks.js?v=15"></script>
-<script src="js/bike.js?v=15"></script>
-<script src="js/audio.js?v=15"></script>
-<script src="js/traffic.js?v=15"></script>
-<script src="js/surprises.js?v=15"></script>
-<script src="js/game.js?v=15"></script>
+<script src="js/art.js?v=16"></script>
+<script src="js/art-landmarks.js?v=16"></script>
+<script src="js/people.js?v=16"></script>
+<script src="js/wheels.js?v=16"></script>
+<script src="js/props.js?v=16"></script>
+<script src="js/core.js?v=16"></script>
+<script src="js/body.js?v=16"></script>
+<script src="js/city.js?v=16"></script>
+<script src="js/stadium.js?v=16"></script>
+<script src="js/monuments.js?v=16"></script>
+<script src="js/landmarks.js?v=16"></script>
+<script src="js/bike.js?v=16"></script>
+<script src="js/audio.js?v=16"></script>
+<script src="js/traffic.js?v=16"></script>
+<script src="js/surprises.js?v=16"></script>
+<script src="js/game.js?v=16"></script>
 </body>
 </html>

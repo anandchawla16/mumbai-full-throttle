@@ -4,7 +4,7 @@ const VSPEC = { taxi: { n: 46, l: 4, w: 1.6, v: 13 }, auto: { n: 24, l: 2.6, w: 
 const PAINTC = ['#dcdcd8', '#a4a9ae', '#6a1214', '#13284a', '#141517', '#8d7f62', '#2d4a40', '#c9c9c4', '#54585c'];
 const cars = []; const TR = ROADS.filter(r => r.S.length > 40);
 const VG = {}, VL = {}, VM = {}; for (const t of ['taxi', 'auto', 'bus', 'truck', 'car', 'suv', 'scoot', 'moto']) { VG[t] = wheelGeo(WHEELS[t + '_hi']); VL[t] = wheelGeo(WHEELS[t + '_lo']); VM[t] = wheelMat(WHEELS[t + '_hi']); }
-for (const t in VSPEC) { const s = VSPEC[t], n = isTouch ? Math.ceil(s.n * .6) : s.n, tinted = t === 'car' || t === 'suv'; s.m = new Fleet(VG[t], VL[t], VM[t], n, LOW ? 26 : 60, tinted); for (let i = 0; i < n; i++) { const col = tinted ? C(pick(PAINTC)) : null; cars.push({ t, col, sp: s, i, road: TR[0], s: 0, dir: 1, v: 0, vt: s.v * (.75 + Math.random() * .5), x: 0, y: -50, z: 0, yaw: 0, kx: 0, kz: 0, spin: 0, off: 0, lane: 1, stop: 0, honk: 0 }); } }
+for (const t in VSPEC) { const s = VSPEC[t], n = isTouch ? Math.ceil(s.n * .6) : s.n, tinted = t === 'car' || t === 'suv'; s.m = new Fleet(VG[t], VL[t], VM[t], n, LOW ? 26 : 60, tinted); for (let i = 0; i < n; i++) { const col = tinted ? C(pick(PAINTC)) : null; cars.push({ t, col, sp: s, i, road: TR[0], s: 0, dir: 1, v: 0, vt: s.v * (.75 + Math.random() * .5), x: 0, y: -50, z: 0, yaw: 0, kx: 0, kz: 0, spin: 0, off: 0, dg: 0, dt: 0, lane: 1, stop: 0, honk: 0 }); } }
 parkBlobs(CLUTTER.car, 2.6, 4.9);
 { const old = CLUTTER.car.filter((p, i) => p[2] > -300 && i % 5 < 3), nw = CLUTTER.car.filter(p => !old.includes(p)); CLUTTER.car = nw; chunked(old, VG.taxi, wheelMat(WHEELS.taxi_hi, 0), (m, i, p) => setI(m, i, p[0], p[1], p[2], p[3]), 170, 120); }
 { const g = VG.car, s = VG.suv; chunked(CLUTTER.car.filter((p, i) => i % 3), g, wheelMat(WHEELS.car_hi, 0), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3]); m.setColorAt(i, _c.set(p[4])); }, 170, 120); chunked(CLUTTER.car.filter((p, i) => !(i % 3)), s, wheelMat(WHEELS.suv_hi, 0), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3]); m.setColorAt(i, _c.set(p[4])); }, 170, 120); }
@@ -19,7 +19,7 @@ parkBlobs(CLUTTER.car, 2.6, 4.9);
 for (const t of ['scoot', 'moto']) parkBlobs(CLUTTER[t], 1.0, 2.2), chunked(CLUTTER[t], wheelGeo(WHEELS[t + '_mid']), wheelMat(WHEELS[t + '_hi'], 0), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3]); m.castShadow = false; m.setColorAt(i, _c.set(p[4])); }, 130, 120);
 function placeCar(c, near, rMin, rMax) {
   for (let k = 0; k < 40; k++) { const p = NODES[Math.floor(Math.random() * NODES.length)], d = Math.hypot(p.x - near.x, p.z - near.z); if (d > rMax || d < ((p.x - near.x) * Math.sin(near.yaw || 0) + (p.z - near.z) * Math.cos(near.yaw || 0) > d * .35 ? rMin : 60) || p.i < 3 || p.i > p.r.S.length - 4) continue; if (c.t === 'auto' && p.z > -250 && k < 30) continue; if ((c.t === 'taxi') && p.z < -900 && k < 20) continue; if (c.t === 'bus' && p.r.w < 13) continue;
-    const dir = Math.random() < .5 ? 1 : -1; if (cars.some(o => o !== c && o.road === p.r && o.dir === dir && Math.abs(o.s - p.i) < 3)) continue; c.road = p.r; c.s = p.i; c.dir = dir; c.v = c.vt * .8; c.off = 0; c.spin = 0; c.kx = c.kz = 0; return; }
+    const dir = Math.random() < .5 ? 1 : -1; if (cars.some(o => o !== c && o.road === p.r && o.dir === dir && Math.abs(o.s - p.i) < 3)) continue; c.road = p.r; c.s = p.i; c.dir = dir; c.v = c.vt * .8; c.off = c.dg = c.dt = 0; c.spin = 0; c.kx = c.kz = 0; return; }
 }
 let trafficOn = true, trafficT = 0;
 function updateTraffic(dt, P) {
@@ -28,10 +28,13 @@ function updateTraffic(dt, P) {
     const c = cars[q]; let S = c.road.S; const dd = Math.hypot(c.x - P.x, c.z - P.z);
     if (dd > 340 || c.y < -20) { placeCar(c, P, c.y < -20 ? 25 : 200, 330); S = c.road.S; }
     if ((trafficT + q) % 5 === 0) { let g = 99; for (const o of cars) if (o !== c && o.road === c.road && o.dir === c.dir) { const e = (o.s - c.s) * c.dir * 6 - (o.sp.l + c.sp.l) / 2; if (e > -2 && e < g) g = e; }
-      const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = P.x - c.x, rz = P.z - c.z, al = rx * fx + rz * fz, la = Math.abs(rx * fz - rz * fx); if (al > 0 && al < 22 && la < 1.9 && Math.abs(P.y - c.y) < 2) { g = Math.min(g, al - c.sp.l / 2 - 1.5); if (g < 6 && !c.honk && P.v < 6) { c.honk = 3 + Math.random() * 4; SFX.honk(c.x, c.z, c.t); } } for (const b of blockers) { const bx = b.x - c.x, bz = b.z - c.z, a = bx * fx + bz * fz; if (a > 0 && a < 26 && Math.abs(bx * fz - bz * fx) < 2.6) g = Math.min(g, a - 5); } c.stop = clamp((g - 1.5) / 14, 0, 1); }
+      const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = P.x - c.x, rz = P.z - c.z, al = rx * fx + rz * fz, la = Math.abs(rx * fz - rz * fx); if (al > 0 && al < 22 && la < 1.9 && Math.abs(P.y - c.y) < 2) { g = Math.min(g, al - c.sp.l / 2 - 1.5); if (g < 6 && !c.honk && P.v < 6) { c.honk = 3 + Math.random() * 4; SFX.honk(c.x, c.z, c.t); } } { // brake and steer aside for a rider coming the other way
+          const ls = rx * fz - rz * fx, room = Math.max(0, c.road.w * .25 - .5 - c.sp.w / 2); c.dt = 0;
+          if (al > 0 && al < 75 && la < 3 && P.v > 6 && Math.abs(P.y - c.y) < 2 && Math.sin(P.vh) * fx + Math.cos(P.vh) * fz < -.4) { c.dt = ls > .3 ? -Math.min(1.9, room + .9) : room; g = Math.min(g, al - P.v * .9 - c.sp.l / 2); } }
+      for (const b of blockers) { const bx = b.x - c.x, bz = b.z - c.z, a = bx * fx + bz * fz; if (a > 0 && a < 26 && Math.abs(bx * fz - bz * fx) < 2.6) g = Math.min(g, a - 5); } c.stop = clamp((g - 1.5) / 14, 0, 1); }
     c.honk = Math.max(0, c.honk - dt); c.v = damp(c.v, trafficOn ? c.vt * c.stop : 0, c.stop < .3 ? 5 : 1.4, dt); c.s += c.dir * c.v * dt / 6;
     if (c.s < .5 || c.s > S.length - 1.5) { c.s = clamp(c.s, .5, S.length - 1.5); if (dd > 130) placeCar(c, P, 200, 330); else c.dir *= -1; S = c.road.S; }
-    const i = Math.floor(c.s), f = c.s - i, a = S[i], b = S[Math.min(i + 1, S.length - 1)], tx = lerp(a.tx, b.tx, f) * c.dir, tz = lerp(a.tz, b.tz, f) * c.dir, lo = c.road.w * .25 + .2;
+    const i = Math.floor(c.s), f = c.s - i, a = S[i], b = S[Math.min(i + 1, S.length - 1)], tx = lerp(a.tx, b.tx, f) * c.dir, tz = lerp(a.tz, b.tz, f) * c.dir, lo = c.road.w * .25 + .2 + (c.dg = damp(c.dg, c.dt, c.dt ? 3.2 : 1, dt));
     c.kx = damp(c.kx, 0, .8, dt); c.kz = damp(c.kz, 0, .8, dt); c.spin = damp(c.spin, 0, 1.2, dt); c.x = lerp(a.x, b.x, f) + tz * lo + c.kx; c.z = lerp(a.z, b.z, f) - tx * lo + c.kz; c.y = lerp(a.y, b.y, f) + .16; c.yaw = Math.atan2(tx, tz) + c.spin;
     const pitch = -Math.atan2((b.y - a.y) * c.dir, 6); c.sp.m.add(c.col, c.x, c.y - .035, c.z, c.yaw, 1, pitch); blobs.add(c.x, c.y - .02, c.z, c.yaw, c.sp.w * 1.55, c.sp.l * 1.22, pitch);
   }
