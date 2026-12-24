@@ -34,11 +34,7 @@ const LANDMARKS = [
   { id: 'hajiali', name: 'Haji Ali Dargah', hi: 'हाजी अली दर्गा', x: -676, z: 300, fact: 'A shrine from 1431 on an islet. High tide covers the causeway that leads to it.',
     b() { ownRandom(126, 126, () => { S(-708, 300, PI / 2, MON.hajiali); const k = new Kit(); for (const s of [-1, 1]) for (let x = -668; x < -535; x += 6) { k.box(x, 0, 300 + s * 4.8, .3, .8, .3, '#e8e2d2'); k.box(x + 3, .7, 300 + s * 4.8, 6, .14, .2, '#e8e2d2'); } k.box(-600, .02, 300, 150, .05, 8, '#b5ab98'); scene.add(k.mesh(MAT.lit)); }); } },
   { id: 'dhobi', name: 'Dhobi Ghat', hi: 'महालक्ष्मी धोबी घाट', x: -215, z: 263, fact: 'An open-air laundry from 1890, with rows of concrete pens where the city\'s clothes are washed.',
-    b() { S(-215, 308, 0, k => {
-      k.box(0, .02, 0, 88, .08, 74, '#a79f90'); const cl = ['#f4f2ea', '#3f7fd0', '#e2463c', '#f0c330', '#46a06a', '#f4f2ea', '#8c5ab0', '#f08a3a', '#9fd0e8'];
-      for (let r = 0; r < 6; r++) { const z = -28 + r * 11; for (let c = 0; c < 8; c++) { const x = -24 + c * 5 + (c > 3 ? 13 : 0); k.box(x, 0, z, 4, 1, .3, '#c0b7a6'); k.box(x, 0, z + 3.4, 4, 1, .3, '#c0b7a6'); k.box(x - 2, 0, z + 1.7, .3, 1, 3.6, '#c0b7a6'); k.box(x, .3, z + 1.7, 3.7, .2, 3.1, '#6fa7b5'); k.box(x + 1.1, .3, z + 1.7, .8, 1, 1.6, '#9c9484', { rx: .25 }); } for (const s of [-1, 1]) { k.solid(s * 16.5, z + 1.7, 19.5, 3.8, 1.2); for (const x of [7, 17, 27]) k.cyl(s * x, 0, z + 6.6, .08, 5, '#7a6a52', { seg: 5 }); k.beam([s * 7, 4.9, z + 6.6], [s * 27, 4.9, z + 6.6], .03, '#ddd'); k.beam([s * 7, 3, z + 6.6], [s * 27, 3, z + 6.6], .03, '#ddd'); for (let i = 0; i < 17; i++) for (const y of [4.9, 3]) if (R() < .85) { const h = 1 + R() * .7; k.box(s * (7.8 + i * 1.15), y - h, z + 6.6, 1.1, h, .05, pick(cl, R), { rx: (R() - .5) * .3 }); } } }
-      for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { k.box(s * 34, 0, -30 + i * 12, 6, 3.6, 9, pick(HUES[4], R)); k.box(s * 34, 3.6, -30 + i * 12, 7, .2, 10, '#2a6fc0', { rz: s * .08 }); k.solid(s * 34, -30 + i * 12, 6, 9, 4); }
-    }); } },
+    b() { ownRandom(2117, 2117, () => { S(-215, 308, 0, MON.dhobi); }); } },
   { id: 'planetarium', name: 'Nehru Planetarium', hi: 'नेहरू तारांगण', x: -430, z: 150, fact: 'Worli\'s white dome opened in 1977, wrapped in a triangular concrete lattice.',
     b() { ownRandom(105, 105, () => { S(-430, 110, 0, MON.planetarium); }); } },
   { id: 'siddhi', name: 'Siddhivinayak Temple', hi: 'सिद्धिविनायक मंदिर', x: -450, z: -100, fact: 'Consecrated in 1801. On Tuesdays the queue for Ganesh stretches down the road.',
