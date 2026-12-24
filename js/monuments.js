@@ -21,6 +21,14 @@ function laundryMat() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.84;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(.10,.095,.08),vec3(1.,.74,.44)*.2,night);'); };
   m.customProgramCacheKey = () => 'laundry'; return m;
 }
+// bridge cables: round, white, and never thinner than about a pixel, so they do not break into dots far away
+function cableMat() {
+  const m = new THREE.MeshStandardMaterial({ color: '#e9e4d8', roughness: .55 });
+  m.onBeforeCompile = s => { s.uniforms.night = U.night;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float run;varying float vRun;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRun=run;transformed+=normal*max(.085,distance(position,cameraPosition)*.00125);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night;varying float vRun;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=night*mix(vec3(.75,.82,1.)*.55,vec3(.25,.5,1.)*.5,smoothstep(0.,.8,vRun));'); };
+  m.customProgramCacheKey = () => 'cable'; return m;
+}
 const triCache = new Map();
 class Pho {
   constructor(k, name, o) { this.k = k; this.mat = monMat(name, o); this.p = []; this.n = []; this.u = []; this.g = []; this.ash = [6, 560, 264, 809]; this.am = 3; }
@@ -222,6 +230,62 @@ const MON = {
     // sorted heaps and shallow tubs at the ends of the middle lane
     for (const [x, z] of [[-9, -33.6], [10.5, -33.8], [-20, -34], [22, -33.7], [-14, 35.2], [16, 35]]) { for (let e = 0; e < 9; e++) bundle(x + (e % 5 - 2) * .85 + (e > 4 ? .4 : 0), e > 4 ? .5 : .1, z + (e % 2) * .55, .5 + R() * .12); k.solid(x, z + .2, 4.6, 1.8, 1.2); }
     p.done(); wet.done();
+  },
+  sealink(k) {
+    const S = BR.S, L = S.length, half = BR.w / 2, con = [3, 3, 268, 268], anc = [274, 3, 541, 268], gir = [547, 14, 812, 212], bar = [274, 290, 541, 512], ste = [547, 274, 752, 540], tide = [6, 546, 266, 764], roc = [274, 546, 541, 812], str = [612, 548, 664, 812], cream = '#c4bdb0';
+    const tH = [207, 412, 402, 810], tB = [14, 410, 195, 812], tR = [413, 412, 608, 810], tU = [617, 412, 812, 810];
+    const at = (i, x, y) => { const q = S[i]; return [q.x + q.tz * x, q.y + y, q.z - q.tx * x]; }, ry = i => Math.atan2(S[i].tx, S[i].tz), tw = [.38, .62].map(t => Math.round(L * t)), toll = L - 5;
+    const mk = () => { const p = new Pho(k, 'sealink', { color: cream }); p.ash = con; p.am = 3.4; return p; };
+    // a long strip following the road from cross-section point a to b
+    const strip = (p, i, a, b, r, g = 0) => { const f = i % 2, u0 = f ? r[2] : r[0], u1 = f ? r[0] : r[2]; p.quad(at(i - 1, ...a), at(i, ...a), at(i, ...b), at(i - 1, ...b), [u0, r[1], u1, r[3]], g); };
+    const tube = (p, a, b, r, rect, n = 6, m = 2) => { const A = new V3(...a), B = new V3(...b), d = B.clone().sub(A), len = d.length(); d.normalize(); const e = new V3(0, 1, 0); if (Math.abs(d.y) > .95) e.set(1, 0, 0); const x = e.clone().cross(d).normalize(), y = d.clone().cross(x), q = Math.max(1, Math.round(len / m)), P = (t, c) => { const o = A.clone().addScaledVector(d, len * c).addScaledVector(x, Math.cos(t) * r).addScaledVector(y, Math.sin(t) * r); return [o.x, o.y, o.z]; }, N = t => { const o = x.clone().multiplyScalar(Math.cos(t)).addScaledVector(y, Math.sin(t)); return [o.x, o.y, o.z]; };
+      for (let j = 0; j < q; j++) for (let i = 0; i < n; i++) { const t0 = i / n * TAU, t1 = (i + 1) / n * TAU; p.quad(P(t0, j / q), P(t1, j / q), P(t1, (j + 1) / q), P(t0, (j + 1) / q), [lerp(rect[0], rect[2], i / n), rect[1], lerp(rect[0], rect[2], (i + 1) / n), rect[3]], 0, [N(t0), N(t1), N(t1), N(t0)]); } };
+    // tapered column with cut corners: rows of [x, y, z, width, depth]
+    const col = (p, rows, r, ch = .45, g = 0) => { const ring = ([x, y, z, w, d]) => { const a = w / 2, b = d / 2, c = Math.min(ch, a * .5, b * .5); return [[a, b - c], [a, c - b], [a - c, -b], [c - a, -b], [-a, c - b], [-a, b - c], [c - a, b], [a - c, b]].map(q => [x + q[0], y, z + q[1]]); };
+      for (let i = 1; i < rows.length; i++) { const A = rows[i - 1], B = rows[i], n = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 3.4)); for (let j = 0; j < n; j++) { const a = ring(A.map((v, c) => lerp(v, B[c], j / n))), b = ring(A.map((v, c) => lerp(v, B[c], (j + 1) / n))); for (let e = 0; e < 8; e++) { const f = (e + 1) % 8, w = Math.min(1, Math.hypot(a[e][0] - a[f][0], a[e][2] - a[f][2]) / 3.4), u = e * 37 % 100 / 100 * (1 - w); p.quad(a[f], a[e], b[e], b[f], [lerp(r[0], r[2], u), r[1], lerp(r[0], r[2], u + w), r[3]], g); } } } };
+    // deck: hollow box girder with wings, crash barriers, walkways and hand rails
+    let p = mk(); for (let i = 1; i < L; i++) {
+      const y = (S[i].y + S[i - 1].y) / 2; if (y < .1) continue; const low = y < 4 && landAt(S[i].x, S[i].z);
+      for (const e of [-1, 1]) { const q = (a, b, r, g) => strip(p, i, [a[0] * e, a[1]], [b[0] * e, b[1]], r, g); const H = half;
+        q([H - .06, 0], [H + .12, .26], [274, 470, 541, 512]); q([H + .12, .26], [H + .26, 1.0], [274, 294, 541, 470]); q([H + .26, 1.0], [H + .46, 1.0], [274, 288, 541, 304]); q([H + .46, 1.0], [H + .54, .1], bar); q([H + .5, .1], [H + 2.1, .1], con); q([H + 2.1, .28], [H + 2.1, -.62], [547, 14, 812, 80]); q([H + 1.95, .28], [H + 2.1, .28], [547, 20, 812, 40]); q([H + 1.95, .1], [H + 1.95, .28], [547, 20, 812, 50]);
+        if (low) q([H + 2.05, -.62], [H + 2.05, -5], con); else { q([H + 2.1, -.62], [6.5, -1.25], [547, 216, 812, 268]); q([6.5, -1.25], [4.7, -3.1], gir); }
+        for (const h of [.72, 1.18]) { q([H + 1.98, h], [H + 2.06, h + .04], ste); q([H + 2.06, h + .04], [H + 2.06, h - .04], ste); q([H + 2.06, h - .04], [H + 1.98, h], ste); } }
+      if (!low) strip(p, i, [-4.7, -3.1], [4.7, -3.1], con);
+      k.at((S[i].x + S[i - 1].x) / 2, y, (S[i].z + S[i - 1].z) / 2, Math.atan2(S[i].x - S[i - 1].x, S[i].z - S[i - 1].z), () => { for (const e of [-1, 1]) for (const z of [-1.5, 1.5]) p.box(e * (half + 2.02), .1 + z * (S[i].y - S[i - 1].y) / 6, z, .09, 1.1, .09, ste, 1, 'fblr'); });
+      if (i % 9 === 4 && !low) for (const z of [0]) { const a = at(i, -half, .1), b = at(i, half, .1), d = S[i], w = .22, o = (v, c) => [v[0] + d.tx * c, v[1], v[2] + d.tz * c]; p.quad(o(a, -w), o(b, -w), o(b, w), o(a, w), [552, 280, 740, 300]); }
+      if (i % 29 === 0) { p.done(); p = mk(); }
+    }
+    // hammerhead piers on pile caps, green up to the tide line
+    for (let i = 10; i < L - 9; i += 7) { if (S[i].y < 4.5 || tw.some(t => Math.abs(t - i) < 4)) continue; const land = landAt(S[i].x, S[i].z), top = S[i].y - 3.1; k.at(S[i].x, 0, S[i].z, ry(i), () => {
+      if (!land) { col(p, [[0, -3.4, 0, 14, 6], [0, -.7, 0, 14, 6]], tide, .9); p.box(0, -.75, 0, 12.4, .06, 4.6, con, 3.4, 't'); } const y0 = land ? 0 : -.7, n = top - 2.4; for (const e of [-1, 1]) { if (!land) p.cyl(e * 3, y0, 0, 1.22, 2.6, 18, [6, 552, 266, 700], 3); p.cyl(e * 3, land ? y0 : y0 + 2.6, 0, 1.2, n - (land ? y0 : y0 + 2.6), 18, con, 2, { mh: 3.4 }); }
+      col(p, [[0, n - .2, 0, 8.6, 2.7], [0, n + .6, 0, 9, 2.9], [0, top - .35, 0, 11, 3.1], [0, top - .3, 0, 11, 3.1]], con, .3); p.box(0, top - .32, 0, 10.4, .03, 2.8, con, 3.4, 't'); for (const e of [-1, 1]) p.box(e * 3.6, top - .32, 0, 1.3, .36, 1.5, ste, 1.4, 'fblr'); }); }
+    p.done();
+    // towers: two leaning legs joining into one shaft with a slot of cable anchors on each face
+    const C = { p: [], n: [], v: [] }, Y0 = 51, Y1 = 79; for (const ti of tw) { const T = S[ti], bo = new Pho(k, 'sealink', { color: '#8e8a85' }); p = mk(); k.at(T.x, 0, T.z, ry(ti), q => {
+      col(p, [[0, -3.6, 0, 36, 11], [0, -.4, 0, 36, 11]], tide, 1.6); p.box(0, -.43, 0, 33, .05, 8.4, con, 3.4, 't');
+      for (const e of [-1, 1]) { col(p, [[e * 14.2, -.4, 0, 6, 7], [e * 14.1, 1.6, 0, 5.2, 6]], [6, 560, 266, 690], .7); col(p, [[e * 14.1, 1.6, 0, 3.4, 4.8], [e * 12.6, 14, 0, 3, 4.4], [e * 1.35, 52.5, 0, 2.3, 3.5]], con, .5, .18); p.box(e * 14.1, 1.55, 0, 4.4, .06, 5.2, con, 3, 't');
+        for (let j = 0; j < 26; j++) { const a = j / 26 * TAU, u = .85 + (j * 7 % 5) * .13, x = e * 12.5 + Math.cos(a) * 7.4 + (j % 3 - 1) * .5, z = Math.sin(a) * 6.9 + (j * 5 % 4 - 1.5) * .4; bo.rock(x, -1.55 + (j * 3 % 4) * .16, z, u, .8 + j % 3 * .12, u * .9, [roc[0] + j * 31 % 130, roc[1] + j * 53 % 130, roc[0] + j * 31 % 130 + 130, roc[1] + j * 53 % 130 + 130], j * 1.7 + ti, 7, 5, .42); } }
+      p.box(0, 8.9, 0, 25, 2.5, 3.2, con, 3.4); col(p, [[0, 48.6, 0, 3.4, 3.2], [0, Y0, 0, 4.5, 3.5]], con, .3, .3);
+      const n = 8, h = (Y1 - Y0) / n; for (let j = 0; j < n; j++) for (const f of [0, PI]) k.at(0, Y0 + j * h, 0, f, () => p.wall(-2.25, 0, 1.75, 4.5, h, anc, [{ t: 'b', x0: 377, x1: 438, ya: 4, yb: 267, d: .4, g: .3 }], [], .3)); for (let j = 0; j < n; j++) p.box(0, Y0 + j * h, 0, 4.5, h, 3.5, con, 3.5, 'lr', .3);
+      col(p, [[0, Y1, 0, 4.9, 3.9], [0, Y1 + .5, 0, 4.9, 3.9], [0, Y1 + 2.4, 0, 2.6, 2.2], [0, Y1 + 2.5, 0, .3, .3]], con, .3, .3); tube(p, [0, Y1 + 2.4, 0], [0, Y1 + 7, 0], .07, ste); for (const e of [-1, 1]) { tube(p, [e * 2, Y1 + .5, 1.6], [e * 2, Y1 + 1.6, 1.6], .05, ste); q.ball(e * 2, Y1 + 1.75, 1.6, .26, '#ff2a18', { glow: 3 }); } q.ball(0, Y1 + 7.1, 0, .3, '#ff2a18', { glow: 3 });
+    }); 
+      for (let j = 0; j < 13; j++) for (const d of [-1, 1]) { const i = ti + d * (j + 2), o = S[i]; if (!o || o.y < 2) continue; for (const e of [-1, 1]) { const y = Y0 + 1 + j * 2.05, A = new V3(T.x + T.tx * d * 1.6 + T.tz * e * .28, y, T.z + T.tz * d * 1.6 - T.tx * e * .28), B = new V3(...at(i, e * (half + 1.25), .2)), D = B.clone().sub(A), len = D.length(), dir = D.clone().normalize(), ex = new V3(0, 1, 0).cross(dir).normalize(), ey = dir.clone().cross(ex), M = 8, cn = t => { const c = A.clone().addScaledVector(D, t); c.y -= len * .012 * 4 * t * (1 - t); return c; };
+        const back = v => [v.x, v.y, v.z], up = cn(.97); tube(p, back(B), back(cn(1 - 2.6 / len)), .17, ste, 7, 1.4); for (let m = 0; m < M; m++) for (let c = 0; c < 6; c++) for (const [g, u] of [[m, c], [m, c + 1], [m + 1, c + 1], [m, c], [m + 1, c + 1], [m + 1, c]]) { const t = g / M, a = u / 6 * TAU, v = cn(t), w = ex.clone().multiplyScalar(Math.cos(a)).addScaledVector(ey, Math.sin(a)); C.p.push(v.x, v.y, v.z); C.n.push(w.x, w.y, w.z); C.v.push(t); }
+        k.at(o.x, o.y, o.z, ry(i), () => p.box(e * (half + 1.25), .08, 0, .7, .28, 1.1, con, 2, 'fblrt')); } }
+      p.done(); bo.done(); }
+    { const g = new THREE.BufferGeometry(); for (const [n, a, e] of [['position', C.p, 3], ['normal', C.n, 3], ['run', C.v, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, e)); const m = new THREE.Mesh(g, cableMat()); m.name = 'cables'; scene.add(m); }
+    // toll plaza at the Bandra end, with raised arms so nobody has to stop
+    const t = new Pho(k, 'toll', { roughness: .6 }); t.ash = tR; t.am = 2.4; k.at(S[toll].x, S[toll].y, S[toll].z, ry(toll), q => { const island = (x, w) => { t.box(x, -1.2, 0, w, 1.45, 7.4, [207, 700, 402, 810], 3, 'lrt'); for (const e of [-1, 1]) { t.box(x, -1.2, e * 3.75, w, 2.35, .5, tH, 1.9, 'fblrt'); } t.box(x, .25, 0, w * .86, .9, 2.5, [30, 650, 180, 760], 2.5, 'fblr'); for (const [f, z, W] of [[0, 1.25, w * .86], [PI, 1.25, w * .86], [PI / 2, w * .43, 2.5], [-PI / 2, w * .43, 2.5]]) k.at(x, 1.15, 0, f, () => t.wall(-W / 2, 0, z, W, 1.75, [14, 456, 195, 645], [{ t: 'b', x0: 26, x1: 184, ya: 476, yb: 636, d: .12, g: .8 }])); t.box(x, 2.9, 0, w * .95, .22, 2.8, [20, 414, 190, 452], 2.4); };
+      island(0, 1.3); for (const e of [-1, 1]) { island(e * 9.35, 1.5); } for (const x of [-9.35, 0, 9.35]) for (const z of [-2.6, 2.6]) { t.box(x, .2, z, .34, 6.1, .34, [20, 660, 180, 760], 2.4, 'fblr'); }
+      const W = 23.5, D = 10.5, R0 = 1.5, prof = u => { const a = (u - .5) * 2; return [6.2 + R0 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(a), 2.6))), a * D / 2]; }; for (let i = 0; i < 9; i++) t.grid(1, 10, (u, v) => { const [y, z] = prof(v); return [-W / 2 + (i + u) * W / 9, y, -z]; }, (u, v) => [lerp(tR[0], tR[2], i % 2 ? 1 - u : u), lerp(tR[1], tR[3], v)]);
+      for (let i = 0; i < 8; i++) for (const e of [0, 1]) t.quad([-W / 2 + i * W / 8, 6.18, e * D / 2], [-W / 2 + (i + 1) * W / 8, 6.18, e * D / 2], [-W / 2 + (i + 1) * W / 8, 6.18, (e - 1) * D / 2], [-W / 2 + i * W / 8, 6.18, (e - 1) * D / 2], [i % 2 ? tU[2] : tU[0], tU[1], i % 2 ? tU[0] : tU[2], tU[3]], .9);
+      for (const e of [-1, 1]) for (let i = 0; i < 10; i++) { const [a, z0] = prof(i / 10), [b, z1] = prof((i + 1) / 10), x = e * W / 2; t.quad([x, 6.18, z0], [x, 6.18, z1], [x, b, z1], [x, a, z0], [420, 420, 600, 540]); }
+      for (const [x, e, z] of [[.75, 1, -3.2], [-.75, -1, 3.2], [8.5, -1, 3.2], [-8.5, 1, -3.2]]) { for (let j = 0; j < 8; j++) q.beam([x + e * j * .16, 1.1 + j * .42, z], [x + e * (j + 1) * .16, 1.1 + (j + 1) * .42, z], .055, j % 2 ? '#e8e4da' : '#c22a1c', { seg: 6 }); q.box(x, .2, z, .32, 1.05, .32, '#c9a21c'); }
+      q.solid(0, 0, 1.3, 8, 3.4); for (const e of [-1, 1]) q.solid(e * 9.35, 0, 1.5, 8, 3.4); });
+    let e0 = 1, e1 = L - 1; while ((S[e0].y + S[e0 - 1].y) / 2 < .1) e0++; while ((S[e1].y + S[e1 - 1].y) / 2 < .1) e1--; for (const [i, d] of [[e0 - 1, 1], [e1, -1]]) k.at(S[i].x, S[i].y, S[i].z, ry(i) + (d > 0 ? PI : 0), () => { for (const e of [-1, 1]) t.box(e * (half + .24), -.3, .1, .62, 1.42, .4, tH, 1.6); }); t.done();
+    // name board over the Worli ramp
+    const gi = 9; k.at(S[gi].x, S[gi].y, S[gi].z, ry(gi), q => { const g = mk(); for (const e of [-1, 1]) { tube(g, [e * 9.2, 0, 0], [e * 9.2, 8.6, 0], .2, ste, 8); } for (const y of [6.5, 8.4]) tube(g, [-9.2, y, 0], [9.2, y, 0], .11, ste, 6); for (let i = 0; i < 10; i++) tube(g, [-9.2 + i * 1.84, i % 2 ? 8.4 : 6.5, 0], [-9.2 + (i + 1) * 1.84, i % 2 ? 6.5 : 8.4, 0], .06, ste, 5); g.done(); });
+    { const tx = textTex(1024, 224, (g, w, h) => { g.fillStyle = '#0d4a86'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2f4f2'; g.lineWidth = 7; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = '#f6f7f4'; g.textAlign = 'center'; g.font = '700 74px "Mukta",sans-serif'; g.fillText('वांद्रे-वरळी सागरी सेतू', w / 2, 96, 940); g.font = '700 68px "Mukta",sans-serif'; g.fillText('BANDRA-WORLI SEA LINK', w / 2, 180, 940); }), m = new THREE.Mesh(new THREE.BoxGeometry(12.6, 2.76, .12), new THREE.MeshStandardMaterial({ map: tx, color: '#a8a8a8', roughness: .7, emissive: '#ffffff', emissiveMap: tx, emissiveIntensity: .12 })); m.position.set(S[gi].x - S[gi].tx * .3, S[gi].y + 7.45, S[gi].z - S[gi].tz * .3); m.rotation.y = ry(gi) + PI; m.castShadow = true; scene.add(m); }
   },
   siddhi(k) {
     const p = new Pho(k, 'siddhi'), T = [[24, 7], [21, 5], [18, 5], [15, 4.6], [12, 4.4], [9, 4]], B = [416, 0, 815, 541], fr = [258, 548, 551, 812]; p.ash = [420, 78, 440, 128]; p.am = 2; let y = 0; const gold = [];

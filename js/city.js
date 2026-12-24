@@ -165,13 +165,18 @@ artReady.then(() => { const c = roadTex.image, g = c.getContext('2d'), w = 512, 
   for (let i = 0; i < 9; i++) { let x = rnd() * w, y = rnd() * h * .8, a = PI / 2 + (rnd() - .5); g.strokeStyle = 'rgba(14,12,11,.62)'; g.lineWidth = .7 + rnd(); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 16; k++) { a += (rnd() - .5) * 1.1; x += Math.cos(a) * 13; y += Math.sin(a) * 13; g.lineTo(x, y); } g.stroke(); }
   g.strokeStyle = 'rgba(14,12,11,.6)'; g.lineWidth = 3; g.fillStyle = 'rgba(52,48,45,.8)'; g.beginPath(); g.ellipse(415, 330, 26, 26, 0, 0, TAU); g.fill(); g.stroke(); roadTex.needsUpdate = true; });
 roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
+// the Sea Link has its own smooth asphalt: white lines, solid edges, amber road studs
+const linkTex = textTex(512, 1024, (g, w, h) => { g.fillStyle = '#4c4a4a'; g.fillRect(0, 0, w, h); }); linkTex.wrapS = linkTex.wrapT = THREE.RepeatWrapping;
+artReady.then(() => { const c = linkTex.image, g = c.getContext('2d'), w = 512, h = 1024, im = artImg.m_sealink, q = im.width / 815; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { g.save(); g.translate(i * 128 + (i % 2 ? 128 : 0), j * h / 3); g.scale(i % 2 ? -1 : 1, 1); g.drawImage(im, 6 * q, 278 * q, 258 * q, 258 * q, 0, 0, 128, h / 3 + 1); g.restore(); }
+  g.fillStyle = 'rgba(150,140,128,.30)'; g.fillRect(0, 0, w, h); for (const x of [70, 185, 325, 440]) { const a = g.createLinearGradient(x - 30, 0, x + 30, 0); a.addColorStop(0, 'rgba(20,19,18,0)'); a.addColorStop(.5, 'rgba(20,19,18,.28)'); a.addColorStop(1, 'rgba(20,19,18,0)'); g.fillStyle = a; g.fillRect(x - 30, 0, 60, h); }
+  g.fillStyle = 'rgba(226,221,208,.88)'; for (const x of [22, 484, 246, 260]) g.fillRect(x, 0, 6, h); for (const y of [90, 602]) for (const x of [131, 375]) g.fillRect(x, y, 6, 240); g.fillStyle = '#ffb32e'; for (const y of [20, 532]) for (const x of [131, 375, 253]) g.fillRect(x, y, 6, 12); linkTex.needsUpdate = true; });
 // asphalt grain, puddles when wet; pavers for the footpath
 const rough = (m, kind) => { m.onBeforeCompile = s => { s.uniforms.wet = U.wet; s.uniforms.pv = { value: PAINT.pave }; s.uniforms.rd = { value: PAINT.road }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform sampler2D pv,rd;uniform float wet;float gH,pud;${NOISE}${BUMP}`).replace('#include <color_fragment>', `#include <color_fragment>
     float lg=vn(vW.xz*.22);pud=wet*smoothstep(.45,.62,lg);gH=0.;float nr=1.-smoothstep(8.,40.,length(vViewPosition));${kind === 1 ? 'diffuseColor.rgb=texture2D(pv,vW.xz/3.4).rgb*vec3(1.22,1.05,.94)*(.75+1.8*texture2D(rd,vW.xz*.045,2.).g);gH=texture2D(pv,vW.xz/3.4).g*.07*nr;' : kind === 2 ? 'diffuseColor.rgb=texture2D(rd,vW.xz*.16).rgb*(.45+3.6*texture2D(rd,vW.xz*.031,2.).g);' : 'diffuseColor.rgb*=mix(1.,texture2D(rd,vW.xz*.42).g*8.4,.45*nr);gH=texture2D(rd,vW.xz*.42).g*.05*nr;'}
     diffuseColor.rgb*=1.-wet*.45;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(roughness,.42,wet),.04,pud);').replace('#include <normal_fragment_maps>', 'normal=bumpN(normal,-vViewPosition,gH);'); }; m.customProgramCacheKey = () => 'rough' + kind; return m; };
-const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: .74 }), walkMat = new THREE.MeshStandardMaterial({ color: '#8b8173', roughness: .95 }), jMat = new THREE.MeshStandardMaterial({ color: '#565557', roughness: .9 });
-const poly = (m, u) => { const k = m === walkMat ? 1 : m === roadMat ? 0 : m === jMat ? 2 : -1; m = m.clone(); if (k >= 0) rough(m, k); m.polygonOffset = true; m.polygonOffsetFactor = -u * .5; m.polygonOffsetUnits = -u * 4; return m; };
+const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: .74 }), walkMat = new THREE.MeshStandardMaterial({ color: '#8b8173', roughness: .95 }), jMat = new THREE.MeshStandardMaterial({ color: '#565557', roughness: .9 }), linkMat = new THREE.MeshStandardMaterial({ map: linkTex, roughness: .8 });
+const poly = (m, u) => { const k = m === walkMat ? 1 : m === roadMat || m === linkMat ? 0 : m === jMat ? 2 : -1; m = m.clone(); if (k >= 0) rough(m, k); m.polygonOffset = true; m.polygonOffsetFactor = -u * .5; m.polygonOffsetUnits = -u * 4; return m; };
 const wetMats = [];
 // raised footpath with painted kerb stones; breaks where another road crosses
 const KB = [];
@@ -183,7 +188,7 @@ function kerbs(r, wm) {
   const wm = poly(walkMat, 1);
   for (const r of ROADS) {
     if (!r.bridge) { const w = new THREE.Mesh(ribbon(r.S, r.w / 2 + 3.6, .04), wm); w.receiveShadow = true; scene.add(w); kerbs(r, wm); }
-    const m = poly(roadMat, 3 + r.id * .4); wetMats.push(m); const a = new THREE.Mesh(ribbon(r.S, r.w / 2, .05 + r.id * .0035), m); a.receiveShadow = true; scene.add(a);
+    const m = poly(r.bridge ? linkMat : roadMat, 3 + r.id * .4); wetMats.push(m); const a = new THREE.Mesh(ribbon(r.S, r.w / 2, .05 + r.id * .0035), m); a.receiveShadow = true; scene.add(a);
   }
   const jm = poly(jMat, 16), zebra = new Kit(); window.jm = jm;
   for (const j of JUNC) { const c = new THREE.Mesh(new THREE.CircleGeometry(j.r + 1.5, 28).rotateX(-PI / 2), jm); c.position.set(j.x, .13, j.z); c.receiveShadow = true; scene.add(c); }
