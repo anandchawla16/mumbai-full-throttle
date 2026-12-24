@@ -47,7 +47,7 @@ groundMat.onBeforeCompile = s => {
     vec3 conc=texture2D(pv,vW.xz/5.6).rgb*(.60+.30*lm);vec3 nat=gt.rgb*(.25+.42*lm);{float gp=fb2(vW.xz*.09),gb=vn(vW.xz*8.)*.5+vn(vW.xz*21.+3.)*.5;vec3 gr=mix(vec3(.075,.092,.028),vec3(.165,.135,.062),smoothstep(.32,.72,gp))*(.5+.42*lm)*(.62+.76*mix(.5,gb,gf));nat=mix(nat,gr,smoothstep(.0,.05,gt.g-gt.r));}diffuseColor.rgb=mix(conc,nat,grn);
     float sk=smoothstep(.2,.36,gt.r-gt.b);wetS=0.;if(sk>.001){vec2 sw=vW.xz+vec2(vn(vW.xz*.11),vn(vW.zx*.11))*1.6;vec3 s1=texture2D(snd,vW.xz/4.6).rgb,s2=texture2D(snd,vec2(vW.z,-vW.x)/19.+.37).rgb;
       float l1=dot(s1,vec3(.333)),big=vn(sw*.07)*.6+vn(sw*.23)*.4;vec3 sd=mix(s1,vec3(.275,.19,.115)*(.55+.45*l1/.2),smoothstep(25.,110.,gd)*.75)*(.62+.38*dot(s2,vec3(.333))/.2)*(.8+.36*big);
-      wetS=smoothstep(.62,.9,texture2D(sh,gu).r+(vn(vW.xz*.16)-.5)*.14);sd*=mix(vec3(1.),vec3(.42,.42,.45),wetS);diffuseColor.rgb=mix(diffuseColor.rgb,sd,sk);gH=dot(texture2D(snd,vW.xz/4.6,2.2).rgb,vec3(.333))*.2*gf*sk*(1.-wetS*.7);wetS*=sk;}
+      wetS=smoothstep(.62,.9,texture2D(sh,gu).r+(vn(vW.xz*.16)-.5)*.14);sd*=mix(vec3(1.),vec3(.42,.42,.45),wetS);diffuseColor.rgb=mix(diffuseColor.rgb,sd,sk);gH=dot(texture(snd,vW.xz/4.6,2.2).rgb,vec3(.333))*.2*gf*sk*(1.-wetS*.7);wetS*=sk;}
     if(vW.y<-.05)diffuseColor.rgb=vec3(.09,.08,.07)*(1.+vn(vW.xz*2.+vW.y));diffuseColor.rgb*=1.-wet*.45;`)
     .replace('#include <normal_fragment_maps>', 'normal=bumpN(normal,-vViewPosition,gH);')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(roughness,.35,wet),.32,wetS);');
@@ -173,7 +173,7 @@ artReady.then(() => { const c = linkTex.image, g = c.getContext('2d'), w = 512, 
 // asphalt grain, puddles when wet; pavers for the footpath
 const rough = (m, kind) => { m.onBeforeCompile = s => { s.uniforms.wet = U.wet; s.uniforms.pv = { value: PAINT.pave }; s.uniforms.rd = { value: PAINT.road }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW;uniform sampler2D pv,rd;uniform float wet;float gH,pud;${NOISE}${BUMP}`).replace('#include <color_fragment>', `#include <color_fragment>
-    float lg=vn(vW.xz*.22);pud=wet*smoothstep(.45,.62,lg);gH=0.;float nr=1.-smoothstep(8.,40.,length(vViewPosition));${kind === 1 ? 'diffuseColor.rgb=texture2D(pv,vW.xz/3.4).rgb*vec3(1.22,1.05,.94)*(.75+1.8*texture2D(rd,vW.xz*.045,2.).g);gH=texture2D(pv,vW.xz/3.4).g*.07*nr;' : kind === 2 ? 'diffuseColor.rgb=texture2D(rd,vW.xz*.16).rgb*(.45+3.6*texture2D(rd,vW.xz*.031,2.).g);' : 'diffuseColor.rgb*=mix(1.,texture2D(rd,vW.xz*.42).g*8.4,.45*nr);gH=texture2D(rd,vW.xz*.42).g*.05*nr;'}
+    float lg=vn(vW.xz*.22);pud=wet*smoothstep(.45,.62,lg);gH=0.;float nr=1.-smoothstep(8.,40.,length(vViewPosition));${kind === 1 ? 'diffuseColor.rgb=texture2D(pv,vW.xz/3.4).rgb*vec3(1.22,1.05,.94)*(.75+1.8*texture(rd,vW.xz*.045,2.).g);gH=texture2D(pv,vW.xz/3.4).g*.07*nr;' : kind === 2 ? 'diffuseColor.rgb=texture(rd,vW.xz*.16).rgb*(.45+3.6*texture(rd,vW.xz*.031,2.).g);' : 'diffuseColor.rgb*=mix(1.,texture2D(rd,vW.xz*.42).g*8.4,.45*nr);gH=texture2D(rd,vW.xz*.42).g*.05*nr;'}
     diffuseColor.rgb*=1.-wet*.45;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(roughness,.42,wet),.04,pud);').replace('#include <normal_fragment_maps>', 'normal=bumpN(normal,-vViewPosition,gH);'); }; m.customProgramCacheKey = () => 'rough' + kind; return m; };
 const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: .74 }), walkMat = new THREE.MeshStandardMaterial({ color: '#8b8173', roughness: .95 }), jMat = new THREE.MeshStandardMaterial({ color: '#565557', roughness: .9 }), linkMat = new THREE.MeshStandardMaterial({ map: linkTex, roughness: .8 });
 const poly = (m, u) => { const k = m === walkMat ? 1 : m === roadMat || m === linkMat ? 0 : m === jMat ? 2 : -1; m = m.clone(); if (k >= 0) rough(m, k); m.polygonOffset = true; m.polygonOffsetFactor = -u * .5; m.polygonOffsetUnits = -u * 4; return m; };
@@ -288,11 +288,11 @@ bMat.onBeforeCompile = s => {
     return h;}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
   bEm=vec3(0.);bGl=0.;bH=0.;bSh=bAo=1.;bFc=0.;bN=vec3(0.,0.,1.);vec3 Vn=normalize(vV),rd=vec3(dot(Vn,vTg),Vn.y,dot(Vn,vWN)),sl=vec3(dot(sunW,vTg),sunW.y,dot(sunW,vWN));float vd=length(vV);float ty=vT.x,sd=fract(vT.y);bool roofPart=vT.y>=1.;vec3 bc=diffuseColor.rgb;
-  float hx=abs(vNN.x)>.5?vL.z:vL.x,wd=abs(vNN.x)>.5?vS.z:vS.x;vec3 tint=bc/max(dot(bc,vec3(.33)),.02);vec3 br=texture2D(brs,vec2(hx+sd*37.,vL.y)*.11,2.5).rgb*7.6;
-  if(abs(vNN.y)>.5)bc=(ty>3.5&&ty<4.5?bc:vec3(.30,.27,.24))*texture2D(brs,vL.xz*.09+sd,2.).rgb*7.;
+  float hx=abs(vNN.x)>.5?vL.z:vL.x,wd=abs(vNN.x)>.5?vS.z:vS.x;vec3 tint=bc/max(dot(bc,vec3(.33)),.02);vec3 br=texture(brs,vec2(hx+sd*37.,vL.y)*.11,2.5).rgb*7.6;
+  if(abs(vNN.y)>.5)bc=(ty>3.5&&ty<4.5?bc:vec3(.30,.27,.24))*texture(brs,vL.xz*.09+sd,2.).rgb*7.;
   else if(ty>4.5)bc=bc*br;
   else{vec2 cs=ty<.5?vec2(3.6,3.4):ty<1.5?vec2(2.8,3.4):ty<2.5?vec2(3.4,3.4):vec2(3.6,3.6);float nb=max(1.,floor(wd/cs.x));
-    vec2 q=vec2((hx/wd+.5)*nb,(vL.y-(ty>2.5?0.:.9))/cs.y),id=floor(q),uv=(q+floor(vec2(sd*4.,fract(sd*17.)*4.)))*.25,gx=dFdx(uv),gy=dFdy(uv);bool shopF=ty<2.5&&vL.y<4.3&&!roofPart;
+    vec2 q=vec2((hx/wd+.5)*nb,(vL.y-(ty>2.5?0.:.9))/cs.y),id=floor(q),uv=(q+floor(vec2(sd*4.,fract(sd*17.)*4.)))*.25,gx=dFdx(uv)*.62,gy=dFdy(uv)*.62;bool shopF=ty<2.5&&vL.y<4.3&&!roofPart;
     if(ty<3.5&&vd<170.&&!shopF){vec2 cm=vec2(wd/nb,cs.y),p=fract(q)*cm;vec4 rc=ty<.5?vec4(.255,.20,.745,.77):ty<1.5?vec4(.31,.10,.685,.765):ty<2.5?vec4(.11,.22,.895,.90):vec4(.03,.17,.97,.925);rc*=cm.xyxy;
       vec4 hd=ty<.5?vec4(.15*cm.x,.86*cm.x,.80*cm.y,.55):ty<1.5?vec4(.21*cm.x,.78*cm.x,.80*cm.y,.32):vec4(0.);vec2 h=recess(p,rc,ty<.5?.42:ty<1.5?.46:ty<2.5?1.05:.16,rd,sl,hd);
       if(bFc>.5){if(bFc<1.5)h.x=rd.x>0.?rc.z+.08+(h.x-h.x):rc.x-.08;else h.y=rd.y>0.?rc.w+.08:rc.y-.10;}uv+=(h-p)/cm*.25;if(bFc>.5){gx*=8.;gy*=8.;}}
@@ -301,7 +301,7 @@ bMat.onBeforeCompile = s => {
     float gla=ty<3.5?1.-smoothstep(.012,.045,dot(tx,vec3(.33))):0.;if(ty>2.5&&ty<3.5){float fr=smoothstep(60.,260.,length(vV));tx=mix(tx,vec3(.055,.075,.095),fr*.7);gla=1.;tx*=mix(vec3(1.),tint,.25);}if(ty>3.5){vec2 f=fract(q);gla=step(.3,f.x)*step(f.x,.66)*step(.3,f.y)*step(f.y,.72);tx=mix(tx,vec3(.05,.08,.10),gla);}
     float r=h21(id+sd*77.+vNN.xz*9.);vec2 fc=abs(fract(q)-.5);float win=smoothstep(.40,.34,fc.x)*smoothstep(.42,.36,fc.y);
     bEm=mix(vec3(1.,.50,.16),r>.75?vec3(.55,.8,.95):vec3(1.,.66,.28),.7)*(.03+gla*1.5)*win*step(.5,fract(r*7.3+sd))*night*(.35+r*.8);bGl=gla*(ty>2.5&&ty<3.5?1.:.6);bc=tx;
-    if(ty<2.5&&vL.y<4.3&&!roofPart){float flp=abs(vNN.x)>.5?-sign(vNN.x):sign(vNN.z),n=max(1.,floor(wd/2.5)),sx=(flp*hx/wd+.5)*n+floor(sd*4.);vec2 su=vec2(sx*.25,clamp(vL.y/4.2,.004,.996)),sgx=dFdx(su),sgy=dFdy(su);bool deep=false;
+    if(ty<2.5&&vL.y<4.3&&!roofPart){float flp=abs(vNN.x)>.5?-sign(vNN.x):sign(vNN.z),n=max(1.,floor(wd/2.5)),sx=(flp*hx/wd+.5)*n+floor(sd*4.);vec2 su=vec2(sx*.25,clamp(vL.y/4.2,.004,.996)),sgx=dFdx(su)*.62,sgy=dFdy(su)*.62;bool deep=false;
       if(vd<150.){float sw=wd/n;vec2 p=vec2(fract(sx)*sw,vL.y);vec4 rc=vec4(.10*sw,.24,.92*sw,2.96);vec2 h=recess(p,rc,mix(.9,.45,smoothstep(.3,.95,abs(rd.x))),vec3(rd.x*flp,rd.yz),vec3(sl.x*flp,sl.yz),vec4(0.));deep=bFc>.5;if(bFc>.5&&bFc<1.5){bN.x*=flp;h.x=rd.x*flp>0.?rc.z-.10-(h.x-h.x):rc.x+.10;}if(bFc>1.5)h.y=rd.y>0.?rc.w-.12:rc.y+.05;su+=(h-p)*vec2(.25/sw,1./4.2);}
       vec3 sh=textureGrad(shp,su,sgx*(deep?14.:1.),sgy*(deep?14.:1.)).rgb;sh*=deep?.75:1.35;float k=step(vL.y,4.2);bc=mix(bc,sh,k);bGl*=1.-k;bEm=mix(bEm,sh*sh*vec3(2.6,1.9,1.2)*night+sh*night*.25,k);}
   }
@@ -347,7 +347,9 @@ bMat.onBeforeCompile = s => {
     for (const [q, t] of [[0, 'pilA'], [1, 'pilB']]) chunked(CO.filter(p => p[4] === q), wheelGeo(PROPS[t]), wheelMat(PROPS[t], 0, PTEX.props, .12), (m, i, p) => { m.castShadow = !LOW; setI(m, i, p[0], p[1], p[2], p[3]); }, 200, 90);
     chunked(AW, wheelGeo(PROPS.awn), wheelMat(PROPS.awn, 0, PTEX.props, .3), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3], [p[4], 1, 1]); m.setColorAt(i, _c.set(pick(['#a02c24', '#2a5f8c', '#3a7048', '#b8862a', '#7a4a34'], R))); }, 230, 170); }
   { const k = new Kit(), ir = '#1c1d1c'; k.box(0, -.12, .4, 1.8, .13, .86, '#9a8468', { glow: -1 }); for (const s of [-1, 1]) { k.box(s * .62, -.42, .22, .13, .32, .42, '#8a7458', { glow: -1 }); k.box(s * .86, .9, .41, .045, .05, .8, ir); for (const z of [.2, .46]) k.box(s * .86, 0, z, .028, .92, .028, ir); } k.box(0, .9, .8, 1.77, .055, .055, ir); k.box(0, .12, .8, 1.77, .035, .035, ir); for (let i = 0; i < 9; i++) k.box(-.86 + i * .215, 0, .8, .028, .92, .028, ir);
-    k.ball(-.55, .32, .55, .24, '#3d5a26', { lo: 1, s: [.26, .3, .2], glow: -1 }); k.ball(.6, .24, .58, .2, '#4d6b2c', { lo: 1, s: [.2, .26, .18], glow: -1 }); k.box(-.55, 0, .55, .22, .2, .2, '#8a4a2c', { glow: -1 }); chunked(BC, k.geometry(), MAT.fast, (m, i, p) => setI(m, i, p[0], p[1], p[2], p[3]), 150, 110); }
+    k.ball(-.55, .32, .55, .24, '#3d5a26', { lo: 1, s: [.26, .3, .2], glow: -1 }); k.ball(.6, .24, .58, .2, '#4d6b2c', { lo: 1, s: [.2, .26, .18], glow: -1 }); k.box(-.55, 0, .55, .22, .2, .2, '#8a4a2c', { glow: -1 }); const put = (m, i, p) => setI(m, i, p[0], p[1], p[2], p[3]); chunked(BC, k.geometry(), MAT.fast, put, 34, 42, null, -99);
+    // from further away a balcony is a slab, two rails, a few thicker bars and one plant
+    const f = new Kit(); f.box(0, -.12, .4, 1.8, .13, .86, '#9a8468', { glow: -1 }); f.box(0, .9, .8, 1.77, .06, .06, ir); f.box(0, .1, .8, 1.77, .05, .04, ir); for (const s of [-1, 1]) f.box(s * .86, .9, .41, .05, .05, .8, ir); for (let i = 0; i < 5; i++) f.box(-.86 + i * .43, 0, .8, .045, .92, .03, ir); f.box(-.55, .1, .55, .42, .5, .32, '#3d5a26', { glow: -1 }); chunked(BC, f.geometry(), MAT.fast, (m, i, p) => { put(m, i, p); m.castShadow = false; }, LOW ? 210 : 300, 42, null, 34); }
   const tp = inst(GEO.box, new THREE.MeshStandardMaterial({ roughness: .6 }), TP.length || 1); TP.forEach((p, i) => { setI(tp, i, p[0], p[1], p[2], p[3], [p[4], .15, p[5]], .06); tp.setColorAt(i, _c.set(pick(['#1f5fb0', '#2a74c8', '#3a6fa0', '#c9862c'], R))); }); scene.add(tp);
 }
 

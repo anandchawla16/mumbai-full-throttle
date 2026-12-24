@@ -39,7 +39,9 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.;a
 
 // ---------- painted textures ----------
 const artImg = {}, artReady = Promise.all(Object.keys(ART).map(n => new Promise(ok => { const i = artImg[n] = new Image(); i.onload = i.onerror = ok; i.src = ART[n]; })));
-function artTex(n, o = {}) { const t = new THREE.Texture(artImg[n]); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = LOW ? 4 : 8; Object.assign(t, o); artReady.then(() => t.needsUpdate = true); return t; }
+// Textures pick their sharper sizes a little sooner, so far-away walls, signs and cars keep their detail
+{ const g = renderer.getContext(), ss = g.shaderSource.bind(g); g.shaderSource = (h, s) => ss(h, g.getShaderParameter(h, g.SHADER_TYPE) === g.FRAGMENT_SHADER ? s.replace('#define texture2D texture\n', '#define texture2D(S,P) texture(S,P,-.6)\n') : s); }
+function artTex(n, o = {}) { const t = new THREE.Texture(artImg[n]); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; Object.assign(t, o); artReady.then(() => t.needsUpdate = true); return t; }
 const PAINT = { road: artTex('road'), pave: artTex('pave'), stone: artTex('stone') };
 
 // ---------- sky ----------
@@ -126,10 +128,10 @@ const FinalShader = {
     else{c=texture2D(tDiffuse,v).rgb;
       if(px.x>0.){const vec3 L=vec3(.3,.6,.1);vec3 a=texture2D(tDiffuse,v+vec2(px.x,0.)).rgb,b=texture2D(tDiffuse,v-vec2(px.x,0.)).rgb,e=texture2D(tDiffuse,v+vec2(0.,px.y)).rgb,f=texture2D(tDiffuse,v-vec2(0.,px.y)).rgb;
         #define LM(q) sqrt(min(dot(q,L),1.))
-        float l=LM(c),h=abs(LM(a)+LM(b)-2.*l),w=abs(LM(e)+LM(f)-2.*l),k=clamp((max(h,w)-.05)*3.,0.,.55);c=mix(c,h>w?(a+b)*.5:(e+f)*.5,k);}}
+        float l=LM(c),h=abs(LM(a)+LM(b)-2.*l),w=abs(LM(e)+LM(f)-2.*l),k=clamp((max(h,w)-.05)*3.,0.,.4);float zs=texture2D(tD,v).r;zs=zs*2.-1.;zs=2.*nf.x*nf.y/(nf.y+nf.x-zs*(nf.y-nf.x));vec3 s=clamp(c+(c*4.-a-b-e-f)*mix(.06,.42,smoothstep(10.,60.,zs)),min(c,min(min(a,b),min(e,f))),max(c,max(max(a,b),max(e,f))));c=mix(s,h>w?(a+b)*.5:(e+f)*.5,k);}}
     vec2 ap=1./vec2(textureSize(tAO,0));vec2 a4=(texture2D(tAO,v+ap*vec2(.5,1.)).rg+texture2D(tAO,v+ap*vec2(-1.,.5)).rg+texture2D(tAO,v+ap*vec2(-.5,-1.)).rg+texture2D(tAO,v+ap*vec2(1.,-.5)).rg)*.25;
     c*=mix(vec3(1.),vec3(.95,.97,1.)*a4.r,.92);
-    {float zz=texture2D(tD,v).r;if(zz<.99999){zz=zz*2.-1.;float z=2.*nf.x*nf.y/(nf.y+nf.x-zz*(nf.y-nf.x));vec3 dr=cF+cR*(v.x*2.-1.)+cU*(v.y*2.-1.);float my=max(cY+dr.y*z*.5,0.);float ph=pow(max(dot(normalize(dr),sunD),0.),5.);float h=1.-exp2(-1.4427*max(z-30.,0.)*hz*(1.+ph*1.6)*exp2(-my*.0262));c=mix(c,mix(hzA,hzB,ph),h);}}
+    {float zz=texture2D(tD,v).r;if(zz<.99999){zz=zz*2.-1.;float z=2.*nf.x*nf.y/(nf.y+nf.x-zz*(nf.y-nf.x));vec3 dr=cF+cR*(v.x*2.-1.)+cU*(v.y*2.-1.);float my=max(cY+dr.y*z*.5,0.);float ph=pow(max(dot(normalize(dr),sunD),0.),5.);float h=1.-exp2(-1.4427*max(z-70.,0.)*hz*(1.+ph*1.6)*exp2(-my*.0262));c=mix(c,mix(hzA,hzB,ph),h);}}
     if(bR.z>0.){vec2 q=(v-bR.xy)/bR.zw;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){vec4 b=texture2D(tB,q*bS.xy);if(b.a>.003){float zz=texture2D(tD,v).r*2.-1.;float z=2.*nf.x*nf.y/(nf.y+nf.x-zz*(nf.y-nf.x));b*=step(bS.z,z);b.rgb*=mix(1.,a4.r,.12);c=c*(1.-b.a)+b.rgb+max(c-b.rgb*1.4,0.)*b.a*bG;}}}
     c+=sunC*a4.g;c=aces(c*exp*.94);
     float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,mix(1.08,.12,dead));c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(1.04,1.,.95),.2*(1.-smoothstep(.0,.30,l)));c=mix(c,c*c*(3.-2.*c),.34);c*=mix(vec3(1.),vec3(1.04,1.,.94),l);
@@ -155,7 +157,7 @@ const AOP = (() => {
       gl_FragColor=vec4(ao,g,0.,1.);}`
   }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), sc = new THREE.Scene(), oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); q.frustumCulled = false; sc.add(q); const t = new V3();
   return { rt, on: true, render() {
-    const u = m.uniforms; u.d.value = composer.readBuffer.depthTexture; finalPass.uniforms.tD.value = u.d.value; finalPass.uniforms.nf.value.set(camera.near, camera.far); { const f = finalPass.uniforms, e = camera.matrixWorld.elements, p = camera.projectionMatrixInverse.elements, n = U.night.value; f.cR.value.set(e[0], e[1], e[2]).multiplyScalar(p[0]); f.cU.value.set(e[4], e[5], e[6]).multiplyScalar(p[5]); f.cF.value.set(-e[8], -e[9], -e[10]); f.cY.value = e[13]; f.hzA.value.copy(U.hor.value).multiplyScalar(.78); f.hzB.value.copy(U.sunCol.value).lerp(U.hor.value, .35 + n * .65).multiplyScalar(1.25 - n * .45); f.hz.value = lerp(lerp(.0030, .0010, skyMat.uniforms.dayK.value), .0010, n) * (1 + U.storm.value); }
+    const u = m.uniforms; u.d.value = composer.readBuffer.depthTexture; finalPass.uniforms.tD.value = u.d.value; finalPass.uniforms.nf.value.set(camera.near, camera.far); { const f = finalPass.uniforms, e = camera.matrixWorld.elements, p = camera.projectionMatrixInverse.elements, n = U.night.value; f.cR.value.set(e[0], e[1], e[2]).multiplyScalar(p[0]); f.cU.value.set(e[4], e[5], e[6]).multiplyScalar(p[5]); f.cF.value.set(-e[8], -e[9], -e[10]); f.cY.value = e[13]; f.hzA.value.copy(U.hor.value).multiplyScalar(.78); f.hzB.value.copy(U.sunCol.value).lerp(U.hor.value, .35 + n * .65).multiplyScalar(1.25 - n * .45); f.hz.value = lerp(lerp(.0021, .0008, skyMat.uniforms.dayK.value), .0010, n) * (1 + U.storm.value); }
     camera.getWorldDirection(t); const f = t.dot(U.sun.value); t.copy(U.sun.value).multiplyScalar(1000).add(camera.position).project(camera); u.sp.value.set(t.x * .5 + .5, t.y * .5 + .5, f > .15 && !calm ? sstep(.15, .7, f) * sstep(-.06, .04, U.sun.value.y) * (1 - U.storm.value) : 0);
     finalPass.uniforms.sunC.value.copy(U.sunCol.value).multiplyScalar(.9); renderer.setRenderTarget(rt); renderer.render(sc, oc); renderer.setRenderTarget(null); } };
 })();
@@ -175,7 +177,7 @@ const SHARP = { on: LOW, rt: null, cam: new THREE.PerspectiveCamera(), out: 1, N
 class SharpPass extends THREE.Pass { constructor() { super(); this.needsSwap = false; } render() { SHARP.render(); } }
 class AOPass extends THREE.Pass { constructor() { super(); this.needsSwap = false; } setSize(w, h) { AOP.rt.setSize(Math.ceil(w / (LOW ? 3 : 2)), Math.ceil(h / (LOW ? 3 : 2))); } render() { AOP.render(); } }
 let gfx = 0; try { gfx = +localStorage.getItem('mumbai-gfx') || 0; } catch { } // 0 auto, 1 smooth, 2 sharp
-let composer, bloom, finalPass, quality = gfx === 1 ? .62 : LOW && !gfx ? .85 : 1;
+let composer, bloom, finalPass, quality = gfx === 1 ? .7 : 1;
 {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: LOW ? 0 : 4 });
   composer = new THREE.EffectComposer(renderer, rt);
@@ -186,7 +188,7 @@ let composer, bloom, finalPass, quality = gfx === 1 ? .62 : LOW && !gfx ? .85 : 
 }
 function resize() {
   const el = document.getElementById('game'), w = el.clientWidth || 1, h = el.clientHeight || 1;
-  const pr = Math.min(devicePixelRatio || 1, isTouch ? 1.8 : LOW ? 1 : 1.6, gfx === 2 ? 9 : Math.sqrt((LOW ? 1.05e6 : 3.6e6) / (innerWidth * innerHeight))) * quality;
+  const pr = Math.min(devicePixelRatio || 1, isTouch ? 2 : LOW ? 1 : 1.6, gfx === 2 ? 9 : Math.sqrt((LOW ? isTouch ? 1.45e6 : 1.05e6 : 3.6e6) / (innerWidth * innerHeight))) * quality;
   const out = SHARP.out = LOW ? Math.max(pr, Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.3e6 / (w * h)))) : pr; renderer.setPixelRatio(out); renderer.setSize(w, h, false);
   composer.setPixelRatio(1); composer.setSize(Math.floor(w * pr), Math.floor(h * pr));
   finalPass.uniforms.px.value.set(LOW ? 1 / (w * pr) : 0, 1 / (h * pr)); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -317,16 +319,16 @@ const MAT = { fast: litMat(), kerb: litMat({ roughness: .95 }, 0, 1), tint: litM
 
 // static instances split into map cells, so off-screen and distant ones cost nothing
 const CHUNKS = [];
-function chunked(items, geo, mat, place, max, cell = 170, attrs) {
+function chunked(items, geo, mat, place, max, cell = 170, attrs, min = 0) {
   const by = new Map(); for (const p of items) { const k = Math.floor(p[0] / cell) + ',' + Math.floor(p[2] / cell); by.has(k) ? by.get(k).push(p) : by.set(k, [p]); }
   geo.computeBoundingSphere(); const gr = geo.boundingSphere.radius + geo.boundingSphere.center.length();
   for (const l of by.values()) {
     const g = new THREE.BufferGeometry(); for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]); g.setIndex(geo.index); const m = new THREE.InstancedMesh(g, mat, l.length); m.castShadow = m.receiveShadow = true;
     const b = new THREE.Box3(), M = new THREE.Matrix4(), q = new V3(); let sc = 1; l.forEach((p, i) => { place(m, i, p); m.getMatrixAt(i, M); b.expandByPoint(q.setFromMatrixPosition(M)); sc = Math.max(sc, M.getMaxScaleOnAxis()); }); attrs?.(g, l);
-    const s = new THREE.Sphere(); b.getBoundingSphere(s); s.radius += gr * sc; g.boundingSphere = s; m.frustumCulled = true; scene.add(m); CHUNKS.push({ m, s, max: LOW ? max * (max < 400 ? .58 : .7) : max });
+    const s = new THREE.Sphere(); b.getBoundingSphere(s); s.radius += gr * sc; g.boundingSphere = s; m.frustumCulled = true; scene.add(m); CHUNKS.push({ m, s, min: min > 0 ? min : -1e9, max: LOW && !min ? max * (max < 400 ? .58 : .7) : max });
   }
 }
-let chunkN = 0; function cullChunks() { if (chunkN++ % 6) return; const p = camera.position; for (const c of CHUNKS) { const d = Math.hypot(c.s.center.x - p.x, c.s.center.z - p.z); c.m.visible = d - c.s.radius < (quality < .7 && c.max < 1000 ? c.max * .7 : c.max); c.m.renderOrder = 1 + Math.min(60, Math.floor(d / 40)); } }
+let chunkN = 0; function cullChunks() { if (chunkN++ % 6) return; const p = camera.position; for (const c of CHUNKS) { const d = Math.hypot(c.s.center.x - p.x, c.s.center.z - p.z); const e = d - c.s.radius; c.m.visible = e < c.max && !(e < c.min); c.m.renderOrder = 1 + Math.min(60, Math.floor(d / 40)); } }
 
 function inst(geo, mat, n, shadow = true) {
   const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true;

@@ -18,7 +18,7 @@ function bodyMat(tex, joints, tint, o = {}) {
       #else
       float ph=0.;
       #endif
-      float sd=sign(aJ.x),aK=-max(0.,-cos(ph)*sd)*.8*aJ.y,aL=sin(ph)*aJ.x*.42,aA=-sin(ph)*aJ.z*.42;
+      float sd=sign(aJ.x),aK=-(.10+pow(max(0.,cos(ph+.25)*sd),1.3)*.95)*aJ.y,aL=(sin(ph)*.40*sd+.09)*abs(aJ.x),aA=-sin(ph)*aJ.z*.36;
       jp=position;jt(aK,uY.y,0.);jt(aL,uY.x,0.);jt(aA,uY.z,uY.w);vec3 jq=jp;jp=objectNormal;float at=aK+aL+aA;jt(at,0.,0.);objectNormal=jp;` : ''))
       .replace('#include <begin_vertex>', joints ? 'vec3 transformed=jq;' : '#include <begin_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D bt;varying vec4 vA;varying float vS;${tint ? 'uniform vec3 uT;' : ''}`)
