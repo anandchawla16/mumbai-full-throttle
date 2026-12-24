@@ -38,12 +38,12 @@ function updateTraffic(dt, P) {
     c.kx = damp(c.kx, 0, .8, dt); c.kz = damp(c.kz, 0, .8, dt); c.spin = damp(c.spin, 0, 1.2, dt); c.x = lerp(a.x, b.x, f) + tz * lo + c.kx; c.z = lerp(a.z, b.z, f) - tx * lo + c.kz; c.y = lerp(a.y, b.y, f) + .16; c.yaw = Math.atan2(tx, tz) + c.spin;
     const pitch = -Math.atan2((b.y - a.y) * c.dir, 6); c.sp.m.add(c.col, c.x, c.y - .035, c.z, c.yaw, 1, pitch); blobs.add(c.x, c.y - .02, c.z, c.yaw, c.sp.w * 1.55, c.sp.l * 1.22, pitch);
   }
-  for (const t in VSPEC) VSPEC[t].m.end();
+  for (const t in VSPEC) VSPEC[t].m.end(); if (game.on) drawStands();
 }
 const blockers = [], SITM = {}; // surprise actors that traffic should wait for
 
 // Metro
-const metro = (() => { const win = 'totalEmissiveRadiance+=vec3(1.,.86,.62)*night*.2*gGl*step(abs(vN0.z),.5);', mk = t => { const m = inst(wheelGeo(PROPS[t]), glowMat(PROPS[t], win, .12, t === 'metro' ? 1 : 0), 4); scene.add(m); return m; }; return { m: mk('metro'), c: mk('coach'), T: [{ s: 40, d: 1 }, { s: 330, d: -1 }] }; })(); // a driving car at each end, two coaches between
+const metro = (() => { const win = 'totalEmissiveRadiance+=vec3(1.,.86,.62)*night*.2*gGl*step(abs(vN0.z),.5);', mk = t => { const m = inst(wheelGeo(PROPS[t]), glowMat(PROPS[t], win, .12, t === 'metro' ? 1 : 0), 4); scene.add(m); return m; }; return { m: mk('metro'), c: mk('coach'), T: [] }; })(); // a driving car at each end, two coaches between
 { chunked(BEACH.stall, wheelGeo(PROPS.bhel), wheelMat(PROPS.bhel, 0, PTEX.props, .5), (m, i, p) => setI(m, i, p[0], p[1], p[2], p[3], 1.1), 260, 170); parkBlobs(BEACH.stall, 2.1, 3.5);
   chunked(BEACH.umb.filter(u => BEACH.koli.every(k => Math.hypot(k[0] - u[0], k[2] - u[2]) > 6.5)), wheelGeo(PROPS.parasol), wheelMat(PROPS.parasol, 0, PTEX.props, .1), (m, i, p) => { setI(m, i, p[0], p[1], p[2], p[3], 1.1); m.setColorAt(i, _c.set(p[4])); }, 260, 200); }
 { // beach and sea front: fishing boats, parapets with people on them, the giant wheel
@@ -63,7 +63,23 @@ const metro = (() => { const win = 'totalEmissiveRadiance+=vec3(1.,.86,.62)*nigh
     cab.instanceMatrix.needsUpdate = true; rid.forEach(m => m.instanceMatrix.needsUpdate = true);
   });
 }
-function updateMetro(dt) { const S = metroDeck, L = (S.length - 1) * 6; metro.T.forEach((t, q) => { t.w = Math.max(0, (t.w || 0) - dt); if (!t.w) t.s += t.d * 21 * dt; if (t.s > L - 40 || t.s < 40) { t.s = clamp(t.s, 40, L - 40); t.d *= -1; t.w = 6; } for (let i = 0; i < 4; i++) { const u = clamp((t.s + (i - 1.5) * 17.9) / 6, 0, S.length - 1.01), j = Math.floor(u), f = u - j, a = S[j], b = S[j + 1], o = q ? 1.8 : -1.8; const end = i % 3 === 0; setI(end ? metro.m : metro.c, q * 2 + (end ? i / 3 : i - 1), lerp(a.x, b.x, f) + a.tz * o, 10.04, lerp(a.z, b.z, f) - a.tx * o, Math.atan2(a.tx, a.tz) + (i ? 0 : PI)); if (i === 1) { t.x = a.x; t.z = a.z; } } }); metro.m.instanceMatrix.needsUpdate = metro.c.instanceMatrix.needsUpdate = true; }
+const trackL = () => (metroDeck.length - 1) * 6;
+metro.T = [{ o: -1.8, d: -1, n: 2, s: STN[2].s + 160 }, { o: 1.8, d: 1, n: 3, s: STN[3].s - 220 }]; for (const t of metro.T) Object.assign(t, { v: 0, w: 0, at: 0, hold: 0, x: 0, z: 0, yaw: 0, to: t.d > 0 ? STN.length - 1 : 0 });
+// seconds until the train on track k is standing at station i
+function trainDue(k, i) { const t = metro.T[k]; if (t.w > 0 && t.at === i) return 0; const d = Math.abs(STN[i].s - t.s); return t.n === i ? (d > 130 ? (d - 116) / 21 + 11 : Math.sqrt(d / .95)) : 60; }
+function updateMetro(dt) {
+  const S = metroDeck, P = player, me = P.mode === 'walk' && P.y > 9 ? stationAt(P.x, P.z) : null, last = STN.length - 1;
+  metro.T.forEach((t, q) => {
+    const mine = me && (me.lat > 0 ? 1 : 0) === q ? me.q.i : -1;
+    if (mine >= 0) { // somebody is waiting: make sure a train is on its way, coming from the right side and from out of sight
+      const dir = q ? (mine === 0 ? -1 : 1) : (mine === last ? 1 : -1), far = Math.abs(t.s - STN[mine].s); t.to = q ? last : 0; if (!(t.w > 0 && t.at === mine) && far > 330 && P.train !== t) { t.d = dir; t.n = mine; t.s = STN[mine].s - dir * 320; t.v = 21; t.w = 0; } }
+    if (t.w > 0) { const a = t.w; if (!t.hold) t.w -= dt; if (a > 2 && t.w <= 2 && (mine === t.at || P.train === t)) SFX.doors(); if (t.w <= 0) { t.w = 0; if (P.train === t) toast('Next stop: ' + STN[t.n].name); } }
+    else { const T = STN[t.n].s, r = (T - t.s) * t.d; t.v = Math.min(t.v + 1.7 * dt, 21, Math.sqrt(2 * 1.9 * Math.max(r, 0)) + .25); t.s += t.d * Math.min(t.v * dt, Math.max(r, 0)); if (r < .06) { t.s = T; t.v = 0; t.at = t.n; t.w = mine === t.at ? 14 : P.train === t ? 11 : 8; if (t.at === 0) t.d = 1; else if (t.at === last) t.d = -1; t.n = t.at + t.d; t.to = t.d > 0 ? last : 0; if (mine === t.at || P.train === t) SFX.doors(); } }
+    const m = lineAt(t.s); t.x = m.x + m.tz * t.o; t.z = m.z - m.tx * t.o; t.yaw = Math.atan2(m.tx * t.d, m.tz * t.d);
+    for (let i = 0; i < 4; i++) { const [x, z, ry] = onLine(t.s + (i - 1.5) * 17.9, t.o), end = i % 3 === 0; setI(end ? metro.m : metro.c, q * 2 + (end ? i / 3 : i - 1), x, 10.04, z, ry + (i ? 0 : PI)); }
+    if (mine >= 0) { const e = trainDue(q, mine); drawNext(q, STN[t.w > 0 && t.at === mine ? t.to : q ? last : 0].name, e < 1 ? 'Now' : Math.ceil(e) + ' s'); }
+  }); metro.m.instanceMatrix.needsUpdate = metro.c.instanceMatrix.needsUpdate = true;
+}
 
 // People: bodies and clothes come from js/people.js, one shared colour photo sheet for all
 const HG = {}, HL = {}, HM = {}; for (const h of ['man', 'sari', 'lad', 'dabba', 'girl', 'office']) { HG[h] = bodyGeo(PEOPLE[h + '_hi']); HL[h] = bodyGeo(PEOPLE[h + '_lo']); HM[h] = bodyMat(PTEX.people, PEOPLE[h + '_hi'].y); }
@@ -80,10 +96,10 @@ const walkers = [], WF = []; for (const h in HG) { const n = isTouch ? 12 : 20, 
 function updateWalkers(dt, P, t) {
   for (const f of WF) f.begin();
   for (const w of walkers) {
-    let d = Math.hypot(w.x - P.x, w.z - P.z); if (d > 125 || w.y < -20) { for (let k = 0; k < 14; k++) { const p = NODES[Math.floor(Math.random() * NODES.length)]; d = Math.hypot(p.x - P.x, p.z - P.z); if (p.r.bridge || d > 115 || (w.y > -20 && d < 60) || nearJunc(p.x, p.z, 8)) continue; w.r = p.r; w.s = p.i; w.side = Math.random() < .5 ? 1 : -1; w.d = Math.random() < .5 ? 1 : -1; w.off = p.r.w / 2 + .8 + Math.random() * 2; w.y = 0; w.ox = 0; break; } if (w.y < -20) continue; }
+    let d = Math.hypot(w.x - P.x, w.z - P.z); if (d > 125 || w.y < -20) { for (let k = 0; k < 14; k++) { const p = NODES[Math.floor(Math.random() * NODES.length)]; d = Math.hypot(p.x - P.x, p.z - P.z); if (p.r.bridge || inStairs(p.r, p.i) || d > 115 || (w.y > -20 && d < 60) || nearJunc(p.x, p.z, 8)) continue; w.r = p.r; w.s = p.i; w.side = Math.random() < .5 ? 1 : -1; w.d = Math.random() < .5 ? 1 : -1; w.off = p.r.w / 2 + .8 + Math.random() * 2; w.y = 0; w.ox = 0; break; } if (w.y < -20) continue; }
     w.s += w.d * w.v * dt / 6; if (w.s < 1 || w.s > w.r.S.length - 2) { w.d *= -1; w.s = clamp(w.s, 1, w.r.S.length - 2); } const i = Math.floor(w.s), f = w.s - i, a = w.r.S[i], b = w.r.S[i + 1], tx = a.tx, tz = a.tz, o = (w.off + w.ox) * w.side;
-    w.x = lerp(a.x, b.x, f) + tz * o; w.z = lerp(a.z, b.z, f) - tx * o; if (nearJunc(w.x, w.z, 2)) w.d *= -1, w.s += w.d * .3;
-    if (d < 5 && P.v > 5 && !w.hop) { w.hop = .6; if (Math.random() < .5) SFX.yelp(w.x, w.z); addStyle(5); } if (w.hop) { w.hop = Math.max(0, w.hop - dt); w.ox = Math.min(3.4, w.ox + dt * 6); } else w.ox = damp(w.ox, 0, .5, dt);
+    w.x = lerp(a.x, b.x, f) + tz * o; w.z = lerp(a.z, b.z, f) - tx * o; if (nearJunc(w.x, w.z, 2) || inStairs(w.r, w.s)) w.d *= -1, w.s += w.d * .3;
+    if (d < 5 && P.v > 5 && P.y < 9 && P.mode !== 'walk' && !w.hop) { w.hop = .6; if (Math.random() < .5) SFX.yelp(w.x, w.z); addStyle(5); } if (w.hop) { w.hop = Math.max(0, w.hop - dt); w.ox = Math.min(3.4, w.ox + dt * 6); } else w.ox = damp(w.ox, 0, .5, dt);
     w.m.add(w.col, w.x, .21 + Math.abs(Math.sin(t * 7)) * .012 + Math.sin(w.hop / .6 * PI) * .7, w.z, Math.atan2(tx * w.d, tz * w.d), w.sz ??= .92 + Math.random() * .14, 0); blobs.add(w.x, .215, w.z, 0, .85, .85);
   }
   for (const f of WF) f.end(); blobs.end();

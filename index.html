@@ -32,7 +32,7 @@ button:hover{background:#ffd84d}button:focus-visible,input:focus-visible+i{outli
 #evt{font-size:25px;color:var(--y)}#evd{font-size:15px;line-height:1.3;margin-top:4px}#evs{font-weight:700;font-size:17px;min-height:24px;margin-top:4px}#evb{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--y);transform-origin:left}
 #banner{position:absolute;left:50%;top:15%;transform:translate(-50%,-10px);opacity:0;transition:.4s;text-align:center;width:min(640px,92vw);pointer-events:none;text-shadow:0 0 3px #000,0 2px 10px #000}#banner.on{opacity:1;transform:translate(-50%,0)}#bh{font:600 26px/1.2 Khand,Mukta}#bn{font:700 clamp(38px,5.4vw,60px)/1 Khand,Mukta;color:var(--y)}#bf{font-size:17px;margin-top:6px;font-weight:600}
 #toast{position:absolute;left:50%;top:36%;transform:translateX(-50%) scale(.9);opacity:0;transition:.18s;font:700 22px/1.2 Mukta;text-shadow:0 2px 6px #000c;pointer-events:none;text-align:center;width:90%}#toast.on{opacity:1;transform:translateX(-50%)}
-#ferry{position:absolute;left:50%;top:56%;transform:translateX(-50%);z-index:3}
+#ferry{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:3}
 #bar{position:absolute;right:20px;top:112px;display:flex;gap:4px;opacity:0;pointer-events:none;transition:opacity .4s}.play #bar{opacity:.72;pointer-events:auto}.play #bar:hover,.play #bar:focus-within{opacity:1}#bar button{background:#0008;color:var(--w);font-size:13px;padding:4px 9px;min-height:36px;border-radius:3px}#bar button:hover{background:#000d;color:var(--y)}
 #fade{position:absolute;inset:0;background:#0b1a22;opacity:0;pointer-events:none;transition:opacity .7s;z-index:4}#fade.on{opacity:1}
 .sheet{position:absolute;inset:0;background:#17171af2;z-index:6;padding:20px clamp(16px,4vw,48px)}
@@ -42,35 +42,37 @@ button:hover{background:#ffd84d}button:focus-visible,input:focus-visible+i{outli
 .pad{position:absolute;bottom:18px;display:none;gap:10px;z-index:2}.pad button{width:66px;height:66px;border-radius:50%;background:#17171a99;color:var(--w);border:2px solid #fff8;padding:0;font-size:14px;touch-action:none}.pad .gas{width:84px;height:84px;background:#ffc400d0;color:var(--k)}#pl{left:14px}#prr{right:12px;align-items:end;flex-wrap:wrap-reverse;justify-content:end;width:190px}
 @media(max-width:760px){#menu{max-width:none;justify-content:flex-start;background:linear-gradient(#17171ae0,#17171a99 40%,#17171a00 56%);gap:14px}#paints{gap:4px}#paints label{width:62px}#menu .keys{font-size:14px;gap:2px 12px}#cash{font-size:30px}#kmh{font-size:42px}#street{font-size:21px}#map{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.2fr) minmax(0,1fr)}}
 @media(max-height:560px){#menu{gap:9px;justify-content:center}#menu h1{font-size:36px}#paints span{display:none}#paints i{width:36px;height:36px}#bar{display:flex;top:84px}}
-@media(orientation:landscape) and (max-height:560px){#map{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 16px;padding-top:12px;padding-bottom:12px}#map h2{font-size:24px}#mapx{min-height:44px;padding:6px 14px}}#pz,#mb{display:none}.play #mini{pointer-events:auto;cursor:pointer}
+@media(orientation:landscape) and (max-height:560px){#map{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 16px;padding-top:12px;padding-bottom:12px}#map h2{font-size:24px}#mapx{min-height:44px;padding:6px 14px}}#pz,#mb,#fb{display:none}.play #mini{pointer-events:auto;cursor:pointer}
 @media(pointer:coarse){
 #game{--l:calc(12px + env(safe-area-inset-left));--rr:calc(12px + env(safe-area-inset-right));--t:calc(10px + env(safe-area-inset-top));--b:calc(12px + env(safe-area-inset-bottom));height:100dvh}body{position:fixed;inset:0}
 .tonly{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:640px}.tonly button{background:#3a3a40;color:var(--w);min-height:48px}#pause .keys,#menu .keys,#bar,#street,#br small,#gear,#bf{display:none}.sheet{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .play .pad{display:flex}.pad{bottom:var(--b);gap:12px}.pad button{width:68px;height:68px;background:#0002;border:1.5px solid #fff7;color:#fff;font:600 13px/1 Khand,Mukta;letter-spacing:.3px;text-shadow:0 1px 3px #000;opacity:.62}.pad button.on{background:#ffc400;color:#17171a;opacity:1;text-shadow:none}.pad svg,#pz svg,#mb svg{width:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #pl{left:var(--l)}#pl button{width:74px;height:74px}#prr{right:var(--rr);width:auto;display:none;grid-template-columns:auto auto;gap:10px;justify-items:center;align-items:center}.play #prr{display:grid}#prr button{width:54px;height:54px}#prr .gas{width:74px;height:74px;background:#ffc40044;border-color:#ffc400;color:#fff;font-size:16px}#prr .gas.on{background:#ffc400;color:#17171a}
-.play #pz,.play #mb{display:grid;place-items:center}#pz,#mb{position:absolute;top:var(--t);right:var(--rr);width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:#0003;border:0;color:#fff;z-index:2}#pz svg{width:22px}#mb{top:calc(var(--t) + 54px);background:#0006}#mb svg{width:24px;stroke-width:2.2}
+.play #pz,.play #mb,.play #fb{display:grid;place-items:center}#pz,#mb,#fb{position:absolute;top:var(--t);right:var(--rr);width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:#0003;border:0;color:#fff;z-index:2}#pz svg{width:22px}#mb{top:calc(var(--t) + 54px);background:#0006}#fb{top:calc(var(--t) + 108px);background:#0006}#mb svg,#fb svg{width:24px;stroke-width:2.2}#fb svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;display:none}[data-mode=bike] .i-off,[data-mode=auto] .i-off,[data-mode=walk] .i-bike,[data-mode=train] .i-view{display:block!important}.play [data-mode=train] .pad,.play [data-mode=train] #prr{display:none}
 #bl{left:var(--l);top:var(--t);bottom:auto;width:72px}#mini{height:72px;object-fit:cover;border-radius:50%;opacity:.88}#nb{height:4px;margin:4px 8px 0;border-radius:2px;overflow:hidden}
 #br{left:calc(var(--l) + 82px);top:calc(var(--t) + 2px);right:auto;bottom:auto}#kmh{font-size:32px}#gps{left:calc(var(--l) + 82px);top:calc(var(--t) + 33px);bottom:auto;max-width:130px;font-size:13px;line-height:1.1}#gd{font-size:15px}
 #tr{top:calc(var(--t) + 4px);right:calc(var(--rr) + 54px)}#cash{font-size:21px}#count{font-size:14px;line-height:1.1}#stars{font-size:16px;letter-spacing:2px}
 #ev{top:var(--t);left:50%;transform:translateX(-50%);width:min(250px,calc(100vw - 460px));padding:5px 10px 8px;border-radius:8px;background:#0008}#evt{font-size:16px}#evd{font-size:12px;line-height:1.2;margin-top:1px}#evs{font-size:13px;min-height:0;margin-top:1px}#evb{height:3px}#evd{overflow:hidden;max-height:60px}#ev.on:not(.win):not(.lose) #evd{animation:tuck .4s 5s forwards}@keyframes tuck{to{max-height:0;opacity:0;margin:0}}#out b{font-size:40px}
-#banner{top:calc(var(--t) + 78px);width:auto;white-space:nowrap}#bh{font-size:13px;line-height:1.1}#bn{font-size:24px}#toast{top:auto;bottom:var(--b);width:auto;max-width:36vw;font-size:14px}#ferry{top:auto;bottom:calc(var(--b) + 34px)}
+#banner{top:calc(var(--t) + 78px);width:auto;white-space:nowrap}#bh{font-size:13px;line-height:1.1}#bn{font-size:24px}#toast{top:auto;bottom:var(--b);width:auto;max-width:36vw;font-size:14px}#ferry{top:auto;bottom:var(--b);min-height:44px;padding:8px 16px;font-size:15px;max-width:calc(100vw - 390px)}[data-mode=train] #ferry{max-width:none}#ferry:not([hidden])~#toast,#toast:has(~#ferry:not([hidden])){bottom:calc(var(--b) + 52px)}
 }
 @media(pointer:coarse) and (max-height:480px){#pause{align-content:safe center;gap:9px;padding-top:10px;padding-bottom:10px}#pause h2{font-size:26px}.tonly{max-width:none;gap:8px}#pause button{min-height:44px;padding:6px 14px}}
-@media(pointer:coarse) and (orientation:portrait){#ev{top:calc(var(--t) + 92px);width:calc(100vw - 28px);max-width:340px}#banner{top:calc(var(--t) + 168px)}#toast{bottom:calc(var(--b) + 160px);max-width:80vw}}
+@media(pointer:coarse) and (orientation:portrait){#ev{top:calc(var(--t) + 92px);width:calc(100vw - 28px);max-width:340px}#banner{top:calc(var(--t) + 168px)}#toast{bottom:calc(var(--b) + 214px)!important;max-width:80vw}#ferry{bottom:calc(var(--b) + 158px);max-width:80vw}}
+[data-mode=walk] #nb,[data-mode=train] #nb,[data-mode=walk] #gear,[data-mode=train] #gear{visibility:hidden}
+[data-mode=train] #fbd{display:none}
 </style>
 </head>
 <body>
-<div id="game">
+<div id="game" data-mode="bike">
   <canvas id="view" tabindex="-1" aria-label="3D view of Mumbai"></canvas>
   <section id="menu">
     <h1>Mumbai full throttle</h1>
     <p>Twenty landmarks, one very loud bike, and a city that keeps springing surprises on you.</p>
     <div id="paints" role="radiogroup" aria-label="Bike paint"></div>
     <button id="go" disabled>Building the city…</button>
-    <ul class="keys"><li><b>W S</b> or <b>↑ ↓</b> gas, brake</li><li><b>A D</b> or <b>← →</b> steer</li><li><b>Space</b> drift</li><li><b>Shift</b> nitro</li><li><b>Q</b> wheelie, <b>S</b> in air flips</li><li><b>H</b> horn, <b>N</b> radio</li><li><b>C</b> camera, <b>T</b> time of day</li><li><b>M</b> map, <b>R</b> back to road</li></ul>
+    <ul class="keys"><li><b>W S</b> or <b>↑ ↓</b> gas, brake</li><li><b>A D</b> or <b>← →</b> steer</li><li><b>Space</b> drift</li><li><b>Shift</b> nitro</li><li><b>Q</b> wheelie, <b>S</b> in air flips</li><li><b>H</b> horn, <b>N</b> radio</li><li><b>C</b> camera, <b>T</b> time of day</li><li><b>M</b> map, <b>R</b> back to road</li><li><b>F</b> get on, get off</li><li><b>B</b> bring my bike</li></ul>
   </section>
   <div id="tr" class="hud"><div id="cash">₹0</div><div id="count">0 / 20</div><div id="stars" hidden aria-label="Wanted">★★★</div></div>
-  <div id="bar"><button data-act="KeyM">Map</button><button data-act="KeyC">Camera</button><button data-act="KeyN">Radio</button><button data-act="KeyV" id="snd">Sound on</button><button data-act="KeyP">Pause</button></div>
+  <div id="bar"><button data-act="KeyM">Map</button><button data-act="KeyX" id="fbd">Get off</button><button data-act="KeyC">Camera</button><button data-act="KeyN">Radio</button><button data-act="KeyV" id="snd">Sound on</button><button data-act="KeyP">Pause</button></div>
   <div id="ev" aria-live="polite"><div id="evt"></div><div id="evd"></div><div id="evs"></div><div id="evb"></div></div>
   <div id="banner" aria-live="polite"><div id="bh" lang="mr"></div><div id="bn"></div><div id="bf"></div></div>
   <div id="toast"></div><button id="ferry" data-act="KeyE" hidden></button>
@@ -81,8 +83,9 @@ button:hover{background:#ffd84d}button:focus-visible,input:focus-visible+i{outli
   <div id="prr" class="pad"><button data-hold="drift">Drift</button><button data-hold="nitro">Nitro</button><button data-hold="down">Brake</button><button class="gas" data-hold="up">Gas</button></div>
   <button id="pz" data-act="KeyP" aria-label="Pause and options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
   <button id="mb" data-act="KeyM" aria-label="Open the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20ZM9 4v13.5M15 6.5V20"/></svg></button>
-  <section id="map" class="sheet" hidden><header><h2>Pick your next stop</h2><button id="mapx">Back to the bike</button></header><canvas id="big"></canvas><ul id="list"></ul></section>
-  <section id="pause" class="sheet" hidden><h2>Chai break</h2><button id="resume">Keep riding</button><ul class="keys"><li><b>W S</b> gas, brake</li><li><b>A D</b> steer</li><li><b>Space</b> drift</li><li><b>Shift</b> nitro</li><li><b>Q</b> wheelie</li><li><b>S</b> in the air: backflip</li><li><b>H</b> horn</li><li><b>N</b> next radio station</li><li><b>C</b> camera</li><li><b>T</b> time of day</li><li><b>M</b> map</li><li><b>R</b> back to road</li><li><b>V</b> sound</li><li><b>E</b> board the ferry</li><li><b>G</b> graphics</li></ul><div class="tonly"><button data-act="KeyM">Map</button><button data-act="KeyC">Change camera</button><button data-act="KeyN">Next radio station</button><button data-act="KeyV" id="snd2">Sound on</button><button data-act="KeyT">Change time of day</button><button data-act="KeyR">Back to road</button></div><button data-act="KeyG" id="gfx">Graphics</button><button id="reset">Erase progress and start over</button></section>
+  <button id="fb" data-act="KeyX" aria-label="Get off"><svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.7"/><path d="m9 21 2.5-6 2.5 2.5V21M11.5 15l.8-6.5L8.5 10 7 13M12.300 8.500l2.700 3 3 .8"/></svg><svg class="i-bike" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.500" cy="16.500" r="3.300"/><circle cx="18.500" cy="16.500" r="3.300"/><path d="M5.500 16.500 9 10.500h6l3.500 6M9 10.500l3 6h3l1.500-9H19"/></svg><svg class="i-view" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-2.500h6L17 8h4v11H3Z"/><circle cx="12" cy="13" r="3.200"/></svg></button>
+  <section id="map" class="sheet" hidden><header><h2>Pick your next stop</h2><button id="mapx">Back to the game</button></header><canvas id="big"></canvas><ul id="list"></ul></section>
+  <section id="pause" class="sheet" hidden><h2>Chai break</h2><button id="resume">Keep riding</button><ul class="keys"><li><b>W S</b> gas, brake</li><li><b>A D</b> steer</li><li><b>Space</b> drift</li><li><b>Shift</b> nitro</li><li><b>Q</b> wheelie</li><li><b>S</b> in the air: backflip</li><li><b>H</b> horn</li><li><b>N</b> next radio station</li><li><b>C</b> camera</li><li><b>T</b> time of day</li><li><b>M</b> map</li><li><b>R</b> back to road</li><li><b>V</b> sound</li><li><b>F</b> get off, or get on what is near</li><li><b>B</b> on foot: bring my bike</li><li><b>E</b> board the ferry</li><li><b>G</b> graphics</li></ul><div class="tonly"><button data-act="KeyM">Map</button><button data-act="KeyC">Change camera</button><button data-act="KeyN">Next radio station</button><button data-act="KeyV" id="snd2">Sound on</button><button data-act="KeyT">Change time of day</button><button data-act="KeyR">Back to road</button></div><button data-act="KeyG" id="gfx">Graphics</button><button id="reset">Erase progress and start over</button></section>
   <div id="out" aria-live="assertive"><b>Wiped out</b></div>
   <div id="fade"></div>
 </div>
@@ -94,21 +97,23 @@ button:hover{background:#ffd84d}button:focus-visible,input:focus-visible+i{outli
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="js/art.js?v=16"></script>
-<script src="js/art-landmarks.js?v=16"></script>
-<script src="js/people.js?v=16"></script>
-<script src="js/wheels.js?v=16"></script>
-<script src="js/props.js?v=16"></script>
-<script src="js/core.js?v=16"></script>
-<script src="js/body.js?v=16"></script>
-<script src="js/city.js?v=16"></script>
-<script src="js/stadium.js?v=16"></script>
-<script src="js/monuments.js?v=16"></script>
-<script src="js/landmarks.js?v=16"></script>
-<script src="js/bike.js?v=16"></script>
-<script src="js/audio.js?v=16"></script>
-<script src="js/traffic.js?v=16"></script>
-<script src="js/surprises.js?v=16"></script>
-<script src="js/game.js?v=16"></script>
+<script src="js/art.js?v=17"></script>
+<script src="js/art-landmarks.js?v=17"></script>
+<script src="js/people.js?v=17"></script>
+<script src="js/wheels.js?v=17"></script>
+<script src="js/props.js?v=17"></script>
+<script src="js/core.js?v=17"></script>
+<script src="js/body.js?v=17"></script>
+<script src="js/city.js?v=17"></script>
+<script src="js/stadium.js?v=17"></script>
+<script src="js/monuments.js?v=17"></script>
+<script src="js/landmarks.js?v=17"></script>
+<script src="js/stations.js?v=17"></script>
+<script src="js/bike.js?v=17"></script>
+<script src="js/audio.js?v=17"></script>
+<script src="js/traffic.js?v=17"></script>
+<script src="js/surprises.js?v=17"></script>
+<script src="js/onfoot.js?v=17"></script>
+<script src="js/game.js?v=17"></script>
 </body>
 </html>
